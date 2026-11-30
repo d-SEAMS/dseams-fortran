@@ -17,7 +17,7 @@ permissions:
 env:
   # Use the annotated seams-core tag matching the package version.
   SEAMS_CORE_REPOSITORY: d-SEAMS/seams-core
-  SEAMS_CORE_REF: v2.14.2
+  SEAMS_CORE_REF: v2.15.0
   SEAMS_PREFIX: ${{ github.workspace }}/../seams-prefix
 
 concurrency:

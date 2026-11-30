@@ -115,7 +115,7 @@ cubic 8 of 8
 one thread. This is the output:
 
 ```text
-version 2.14.2
+version 2.15.0
 atoms 64
 cubic 64
 counts_cubic 64

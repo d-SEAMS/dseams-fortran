@@ -3,14 +3,14 @@
 #
 # Meson build of the Fortran modules, for projects that pull this
 # repository in as a subproject. fpm.toml is the other build. Both link
-# an installed libseams from seams-core tag v2.14.2, found through pkg-config
+# an installed libseams from seams-core tag v2.15.0, found through pkg-config
 # (seams.pc) or, failing that, on the linker search path and in the
 # directories named by -Dseams_libdir.
 project(
   'dseams-fortran',
   'fortran', 'c',
   # [[[cog import tomllib; from pathlib import Path; v = tomllib.load(Path("fpm.toml").open("rb"))["version"]; cog.outl(f"  version: '{v}',")]]]
-  version: '2.14.2',
+  version: '2.15.0',
   # [[[end]]]
   license: 'MIT',
   meson_version: '>=1.1.0',
@@ -22,7 +22,7 @@ project(
 # reads them. has_chemfiles and has_readcon ask the loaded library.
 # This package does not link chemfiles or readcon-core and does not
 # compile a reader.
-seams_pc = dependency('seams', version: '>=2.14.2', required: false)
+seams_pc = dependency('seams', version: '>=2.15.0', required: false)
 if seams_pc.found()
   seams_dep = seams_pc.partial_dependency(links: true, link_args: true)
 else
@@ -251,7 +251,7 @@ if not meson.is_subproject()
     timeout: 180,
   )
 
-  seams_lang_dep = dependency('seams-lang', version: '>=2.14.2', required: false)
+  seams_lang_dep = dependency('seams-lang', version: '>=2.15.0', required: false)
   if seams_lang_dep.found()
     seams_lang_dep = seams_lang_dep.partial_dependency(links: true, link_args: true)
   else
