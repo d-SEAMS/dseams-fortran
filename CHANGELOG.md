@@ -12,6 +12,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.15.0] - 2026-11-30
+
+### Changed
+
+- Build and test the Fortran interface against libseams 2.15.0.
+
+
 ## [2.14.2] - 2026-11-24
 
 ### Added
