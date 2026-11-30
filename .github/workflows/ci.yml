@@ -5,10 +5,10 @@ name: CI
 # without libseams, and a push to main deploys it to GitHub Pages.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:

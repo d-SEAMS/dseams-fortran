@@ -73,7 +73,8 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/cog" --version
       - name: cogapp --check (ci/version/files.txt copies agree with fpm.toml)
-        run: "$(pipx environment --value PIPX_LOCAL_VENVS)/cogapp/bin/cog" -I ci/version --check @ci/version/files.txt
+        run: |
+          "$(pipx environment --value PIPX_LOCAL_VENVS)/cogapp/bin/cog" -I ci/version --check @ci/version/files.txt
       - name: Towncrier draft (fragments must build cleanly)
         run: towncrier build --draft --version 0.0.0-dry-run
       - name: Cog check (conventional commits since the last tag)
