@@ -77,9 +77,10 @@ cog check --ignore-merge-commits vPREV..HEAD
 =cog bump --version X.Y.Z= passes the selected version to cogapp.
 The bump hook runs in this order.
 
-1. cogapp writes the version to =fpm.toml= and regenerates
-   =meson.build=, =CITATION.cff=, =docs/conf.py=, =towncrier.toml=
-   and =ford.md=. =ci/version/files.txt= lists the files in order.
+1. cogapp writes the version to =fpm.toml= and regenerates the engine
+   tag in CI and the version copies in =meson.build=, =CITATION.cff=,
+   =docs/conf.py=, =towncrier.toml= and =ford.md=. =ci/version/files.txt=
+   lists the files in order.
 2. =towncrier build --yes --version X.Y.Z=, which folds =changelog.d/=
    into =CHANGELOG.md= and deletes the fragments.
 
@@ -97,7 +98,6 @@ In the same release commit, update the prose that names the tag. cogapp
 does not rewrite these, because they are sentences or a list of older
 tags:
 
-- =SEAMS_CORE_REF= (and the comment above it) in =.github/workflows/ci.yml=
 - =README.md=, =llms.txt=, =docs/getting-started/=, =docs/index.rst=,
   =docs/development/index.rst=, =docs/api/fortran.md=,
   =docs/user-guide/=

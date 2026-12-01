@@ -1,4 +1,5 @@
 fpm.toml
+.github/workflows/ci.yml
 meson.build
 CITATION.cff
 docs/conf.py
