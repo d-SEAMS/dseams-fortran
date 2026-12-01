@@ -19,11 +19,9 @@ skip_ci = "[skip ci]"
 skip_untracked = false
 branch_whitelist = ["main"]
 
-# version in fpm.toml is the copy a person edits. cogapp rewrites every
-# other copy from it. towncrier folds changelog.d/. Pass cog bump the
-# same version string that fpm.toml already holds.
+# cogapp writes the bump version to fpm.toml and its copies.
 pre_bump_hooks = [
-    "python3 -m cogapp -I ci/version -r @ci/version/files.txt",
+    "python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
     "towncrier build --yes --version {{version}}",
 ]
 

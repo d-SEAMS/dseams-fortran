@@ -74,15 +74,12 @@ cog check --ignore-merge-commits vPREV..HEAD
 
 ** Version copies
 
-=version= in =fpm.toml= is the line a person edits. Set it to =X.Y.Z=
-before the bump. =cog bump --version X.Y.Z= must be that same string.
-The bump hook runs, in order:
+=cog bump --version X.Y.Z= passes the selected version to cogapp.
+The bump hook runs in this order.
 
-1. =python3 -m cogapp -I ci/version -r @ci/version/files.txt=, which
-   rewrites the copies in =ci/version/files.txt= (=meson.build=,
-   =CITATION.cff=, =docs/conf.py=, =towncrier.toml=, =ford.md=) from
-   =fpm.toml=. Each copy carries cog markers. =ci/version/= has no
-   script.
+1. cogapp writes the version to =fpm.toml= and regenerates
+   =meson.build=, =CITATION.cff=, =docs/conf.py=, =towncrier.toml=
+   and =ford.md=. =ci/version/files.txt= lists the files in order.
 2. =towncrier build --yes --version X.Y.Z=, which folds =changelog.d/=
    into =CHANGELOG.md= and deletes the fragments.
 

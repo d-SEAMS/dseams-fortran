@@ -1,5 +1,12 @@
 name = "dseams"
+# [[[cog
+# import tomllib
+# from pathlib import Path
+# v = globals().get("version") or tomllib.loads(Path("fpm.toml").read_text())["version"]
+# cog.outl(f'version = "{v}"')
+# ]]]
 version = "2.15.0"
+# [[[end]]]
 license = "MIT"
 author = "Rohit Goswami"
 maintainer = "rgoswami@ieee.org"
