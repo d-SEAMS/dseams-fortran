@@ -188,6 +188,7 @@ jobs:
             --timeout 30
             --max-concurrency 4
             --accept 200,206,429
+            --remap "^https://doi[.]org/10[.] https://doi.org/api/handles/10."
             --extensions md,html
             --exclude '^https://fortran\.dseams\.info/'
             --exclude-path 'build/html/_static'
