@@ -14,6 +14,7 @@ the matching `seams-core release <https://github.com/d-SEAMS/seams-core/releases
    bulk-ice
    cages
    rings
+   hydrogen-bonds
    interface
    brine
    nucleation
