@@ -23,7 +23,7 @@ env:
   # v = tomllib.loads(Path("fpm.toml").read_text())["version"]
   # cog.outl(f"  SEAMS_CORE_REF: v{v}")
   # ]]]
-  SEAMS_CORE_REF: v2.16.0
+  SEAMS_CORE_REF: v2.16.1
   # [[[end]]]
   SEAMS_PREFIX: ${{ github.workspace }}/../seams-prefix
 

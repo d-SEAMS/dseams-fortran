@@ -12,6 +12,15 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.1] - 2026-12-03
+
+
+### Added
+
+- Add a Fortran tutorial for counting hydrogen bonds in a mixed water frame.
+- Teach partial radial distributions and running coordination with a typed Fortran example.
+
+
 ## [2.16.0] - 2026-12-02
 
 ### Changed
