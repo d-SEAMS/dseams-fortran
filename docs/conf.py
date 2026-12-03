@@ -18,7 +18,8 @@ version = "2.16.0"
 release = "2.16.0"
 # [[[end]]]
 
-extensions = ["myst_parser"]
+extensions = ["myst_parser", "sphinxcontrib.bibtex"]
+bibtex_bibfiles = ["references.bib"]
 source_suffix = {
     ".rst": "restructuredtext",
     ".md": "markdown",

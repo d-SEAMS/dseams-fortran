@@ -11,7 +11,8 @@ split. The package version matches the seams-core release it binds.
 Build the manual
 ----------------
 
-From the repository root, with FORD 7 and Sphinx installed:
+From the repository root, with FORD 7, Sphinx, Shibuya, MyST Parser,
+and sphinxcontrib-bibtex installed:
 
 .. code-block:: bash
 

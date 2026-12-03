@@ -15,6 +15,7 @@ the matching `seams-core release <https://github.com/d-SEAMS/seams-core/releases
    cages
    rings
    hydrogen-bonds
+   radial-structure
    interface
    brine
    nucleation
