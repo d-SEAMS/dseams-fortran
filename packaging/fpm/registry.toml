@@ -1,7 +1,6 @@
 # Stanza for fortran-lang/fpm-registry registry.toml.
-# Add it in alphabetical order. The tag v2.14.2 must exist before the
-# registry pull request is opened. fpm reads fpm.toml at the repository
-# root.
+# Each versioned entry points to a published tag. fpm reads fpm.toml
+# at the repository root.
 [dseams]
 "2.14.0" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.14.0"}
 "2.14.1" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.14.1"}
@@ -9,3 +8,4 @@
 "latest" = {git = "https://github.com/d-SEAMS/dseams-fortran"}
 "2.15.0" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.15.0"}
 "2.16.0" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.16.0"}
+"2.16.1" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.16.1"}
