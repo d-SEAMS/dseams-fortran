@@ -21,7 +21,7 @@ branch_whitelist = ["main"]
 
 # cogapp writes the bump version to fpm.toml and its copies.
 pre_bump_hooks = [
-    "python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
+    "DSEAMS_RELEASE_DATE=$(date +%F) python3 -m cogapp -D version={{version}} -I ci/version -r @ci/version/files.txt",
     "towncrier build --yes --version {{version}}",
 ]
 

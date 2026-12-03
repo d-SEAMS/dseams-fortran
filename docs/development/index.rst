@@ -6,8 +6,7 @@ and ``libseams_lang`` are developed in
 `seams-core <https://github.com/d-SEAMS/seams-core>`_. An analysis or
 a C API change lands there first and is bound here afterwards. The
 contributing guide at the repository root is the contract for that
-split. The package version is the seams-core release it binds,
-currently 2.15.0.
+split. The package version matches the seams-core release it binds.
 
 Build the manual
 ----------------
@@ -47,7 +46,7 @@ Run the package
    meson setup build/meson -Dseams_libdir="$PREFIX/lib"
    meson test -C build/meson --print-errorlogs
 
-``$PREFIX`` is a seams-core 2.15.0 install. CI builds that tag. A
+``$PREFIX`` is an install of the matching seams-core release. A
 local build tree works the same way: ``libseams.so`` is in
 ``bbdir/src`` and ``libseams_lang.so`` is in ``bbdir/bindings``.
 

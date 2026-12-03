@@ -81,7 +81,8 @@ once-guard and atomic probe helpers:
 
 fpm and meson compile ``src/`` and must not also compile ``seams.f90``.
 Linking ``example/cubic.f90`` this way prints the census on the
-`API page <../../api/fortran.html>`_, starting ``version 2.15.0``.
+`API page <../../api/fortran.html>`_. The first line gives the linked
+libseams version.
 
 Separate objects
 ----------------

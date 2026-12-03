@@ -18,8 +18,8 @@ message.
 
 ## Install libseams
 
-The package links an installed libseams 2.15.0 and does not build it.
-From a seams-core checkout at `v2.15.0`:
+The package links an installed libseams. Run these commands from a
+seams-core checkout whose release tag matches the Fortran package.
 
 ```bash
 meson setup build --prefix="$PREFIX" --libdir=lib
@@ -30,10 +30,20 @@ That installs `libseams.so` and `seams.pc` under `$PREFIX/lib`.
 
 ## Use it from fpm
 
+<!-- [[[cog
+import tomllib
+from pathlib import Path
+v = tomllib.loads(Path("fpm.toml").read_text())["version"]
+cog.outl("```toml")
+cog.outl("[dependencies]")
+cog.outl(f'dseams = {{ git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v{v}" }}')
+cog.outl("```")
+]]] -->
 ```toml
 [dependencies]
 dseams = { git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.15.0" }
 ```
+<!-- [[[end]]] -->
 
 fpm needs the library directory on the link line, and the loader needs
 it at run time. With `seams.pc` on `PKG_CONFIG_PATH`:
@@ -154,7 +164,7 @@ meson setup build/meson -Dseams_libdir=$SC/src,$SC/bindings
 meson test -C build/meson
 ```
 
-CI builds seams-core tag `v2.15.0` on `d-SEAMS/seams-core`, named by
+CI builds the matching engine release from `d-SEAMS/seams-core`, named by
 `SEAMS_CORE_REPOSITORY` and `SEAMS_CORE_REF` in
 `.github/workflows/ci.yml`.
 

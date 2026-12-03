@@ -112,10 +112,10 @@ cubic 8 of 8
 ## Cubic ice
 
 `example/cubic.f90` (`fpm run --example cubic`) is the 64-atom cell,
-one thread. This is the output:
+one thread. The first line reports the installed libseams version.
 
 ```text
-version 2.15.0
+version X.Y.Z
 atoms 64
 cubic 64
 counts_cubic 64

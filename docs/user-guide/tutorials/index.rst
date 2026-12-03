@@ -5,8 +5,7 @@ Each page is one analysis through the ``seams`` module. Where a
 recording exists, the page embeds it. Files under ``input/`` ship with
 this package. The mixed TIP4P dump, the basal interface, the NaCl
 front and the three nucleation frames ship with
-`seams-core <https://github.com/d-SEAMS/seams-core>`_ at tag
-``v2.15.0``.
+the matching `seams-core release <https://github.com/d-SEAMS/seams-core/releases>`_.
 
 .. toctree::
    :maxdepth: 1

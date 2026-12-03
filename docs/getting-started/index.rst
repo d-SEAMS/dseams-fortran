@@ -1,7 +1,7 @@
 Getting started
 ===============
 
-Install libseams 2.15.0, point fpm or gfortran at it, and label one
+Install the matching libseams, point fpm or gfortran at it, and label one
 cubic cell.
 
 .. toctree::

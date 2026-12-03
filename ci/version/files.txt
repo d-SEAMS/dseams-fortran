@@ -5,3 +5,6 @@ CITATION.cff
 docs/conf.py
 towncrier.toml
 ford.md
+README.md
+docs/getting-started/install.rst
+examples/downstream/fpm.toml

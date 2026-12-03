@@ -3,8 +3,7 @@ dseams
 
 ``dseams`` is the Fortran package for the
 `d-SEAMS <https://docs.dseams.info/>`_ engine. A program uses the ``seams`` module. Coordinates are ``real(seams_real)`` with shape
-``(3, n)``. The package links an installed libseams 2.15.0 and does not
-build one.
+``(3, n)``. The package links an installed libseams of the same version.
 
 .. toctree::
    :maxdepth: 2

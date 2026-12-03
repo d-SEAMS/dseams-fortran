@@ -2,8 +2,8 @@ Install
 =======
 
 The package links an installed ``libseams`` and does not build it.
-From a `seams-core <https://github.com/d-SEAMS/seams-core>`_ checkout
-at tag ``v2.15.0``:
+Run these commands from a `seams-core <https://github.com/d-SEAMS/seams-core>`_
+checkout whose release tag matches the Fortran package.
 
 .. code-block:: bash
 
@@ -31,10 +31,24 @@ RUNPATH, so the loader also needs
 Use it from fpm
 ---------------
 
+.. [[[cog
+   import tomllib
+   from pathlib import Path
+   v = tomllib.loads(Path("fpm.toml").read_text())["version"]
+   cog.outl()
+   cog.outl(".. code-block:: toml")
+   cog.outl()
+   cog.outl("   [dependencies]")
+   cog.outl(f'   dseams = {{ git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v{v}" }}')
+   cog.outl()
+   ]]]
+
 .. code-block:: toml
 
    [dependencies]
    dseams = { git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.15.0" }
+
+.. [[[end]]]
 
 With ``seams.pc`` on ``PKG_CONFIG_PATH``:
 

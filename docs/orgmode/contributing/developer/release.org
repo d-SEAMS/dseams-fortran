@@ -94,16 +94,10 @@ Check the copies without writing them:
 python3 -m cogapp -I ci/version --check @ci/version/files.txt
 #+end_src
 
-In the same release commit, update the prose that names the tag. cogapp
-does not rewrite these, because they are sentences or a list of older
-tags:
-
-- =README.md=, =llms.txt=, =docs/getting-started/=, =docs/index.rst=,
-  =docs/development/index.rst=, =docs/api/fortran.md=,
-  =docs/user-guide/=
-- the commented tag in =examples/downstream/fpm.toml=
-- a new stanza in =packaging/fpm/registry.toml=, leaving every older
-  tag in place
+Cogapp also renders the installation snippets in the README, the
+installation guide, and the downstream example from the package version.
+Prepare the registry entry in =packaging/fpm/registry.toml= and retain
+the entries for older releases.
 
 ** Preparing a release (maintainer)
 
