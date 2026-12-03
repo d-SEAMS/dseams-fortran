@@ -12,6 +12,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.0] - 2026-12-02
+
+### Changed
+
+- Select the matching libseams release in CI, the Meson dependency checks, and the fpm installation examples.
+
+
 ## [2.15.0] - 2026-11-30
 
 ### Changed

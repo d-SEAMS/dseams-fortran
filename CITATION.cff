@@ -3,7 +3,7 @@ message: "If you use this software, please cite the d-SEAMS article in preferred
 title: "dseams-fortran: Fortran interface to the d-SEAMS C API"
 type: software
 # [[[cog import tomllib; from pathlib import Path; v = tomllib.load(Path("fpm.toml").open("rb"))["version"]; cog.outl(f'version: "{v}"')]]]
-version: "2.15.0"
+version: "2.16.0"
 # [[[end]]]
 # [[[cog
 # import os
@@ -13,7 +13,7 @@ version: "2.15.0"
 #                     Path("CITATION.cff").read_text(), re.M)[1]
 # cog.outl('date-released: "' + os.environ.get("DSEAMS_RELEASE_DATE", current) + '"')
 # ]]]
-date-released: "2026-11-19"
+date-released: "2026-12-02"
 # [[[end]]]
 license: MIT
 repository-code: "https://github.com/d-SEAMS/dseams-fortran"

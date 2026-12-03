@@ -1,7 +1,7 @@
 [tool.towncrier]
 name = "dseams-fortran"
 # [[[cog import tomllib; from pathlib import Path; v = tomllib.load(Path("fpm.toml").open("rb"))["version"]; cog.outl(f'version = "{v}"')]]]
-version = "2.15.0"
+version = "2.16.0"
 # [[[end]]]
 directory = "changelog.d"
 filename = "CHANGELOG.md"

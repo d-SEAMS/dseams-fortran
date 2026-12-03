@@ -10,7 +10,7 @@ project(
   'dseams-fortran',
   'fortran', 'c',
   # [[[cog import tomllib; from pathlib import Path; v = tomllib.load(Path("fpm.toml").open("rb"))["version"]; cog.outl(f"  version: '{v}',")]]]
-  version: '2.15.0',
+  version: '2.16.0',
   # [[[end]]]
   license: 'MIT',
   meson_version: '>=1.1.0',
