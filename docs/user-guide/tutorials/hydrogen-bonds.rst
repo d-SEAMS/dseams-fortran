@@ -1,5 +1,5 @@
 Count hydrogen bonds in a mixed water frame
-==========================================
+===========================================
 
 Use the Fortran ``seams`` module to count hydrogen bonds in one saved
 frame. Start with the mixed TIP4P dump from the examples. In this
