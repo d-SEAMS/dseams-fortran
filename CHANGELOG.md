@@ -12,6 +12,14 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.3] - 2026-12-05
+
+### Added
+
+- Expose directed hydrogen-bond geometry with persistent atom IDs and
+  reference-counted streaming intermittent and continuous lifetime curves.
+
+
 ## [2.16.2] - 2026-12-05
 
 ### Changed
