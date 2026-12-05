@@ -52,6 +52,7 @@ binding checkout and run the program from the directory containing
 The geometry defaults are a 3.5 angstrom oxygen neighbour cutoff, a
 2.42 angstrom hydrogen-to-acceptor cutoff and a 30 degree angle cutoff.
 Use the same cutoffs and type IDs when comparing counts between frames.
+
 Identify individual bonds
 -------------------------
 
@@ -124,7 +125,4 @@ spacing and desired maximum lag. Atom IDs must remain stable across
 the trajectory. Shorter-lived breaks than the sampling interval are
 unresolved, and long lags have fewer eligible origin frames.
 
-Bibliography
-------------
-
-.. bibliography::
+See the :doc:`../../references` for publications.

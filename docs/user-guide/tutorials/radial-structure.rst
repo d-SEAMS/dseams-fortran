@@ -83,7 +83,4 @@ For a trajectory, choose a cutoff that keeps the RDF shells inside the
 minimum-image range. In a cubic periodic box this means at most half
 the box length. Use the first RDF minimum to define your first shell.
 
-Bibliography
-------------
-
-.. bibliography::
+See the :doc:`../../references` for publications.

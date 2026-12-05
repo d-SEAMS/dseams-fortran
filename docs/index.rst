@@ -28,6 +28,7 @@ dseams
    :caption: Development
 
    development/index
+   references
 
 The engine manual, including the C API and the science of each
 analysis, is `docs.dseams.info <https://docs.dseams.info/>`_. Its
