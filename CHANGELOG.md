@@ -12,6 +12,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.16.2] - 2026-12-05
+
+### Changed
+
+- Test and document the Fortran interface against the d-SEAMS 2.16.2 engine.
+
+
 ## [2.16.1] - 2026-12-03
 
 

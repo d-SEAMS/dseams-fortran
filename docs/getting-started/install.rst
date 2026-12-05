@@ -46,7 +46,7 @@ Use it from fpm
 .. code-block:: toml
 
    [dependencies]
-   dseams = { git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.16.1" }
+   dseams = { git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.16.2" }
 
 .. [[[end]]]
 
