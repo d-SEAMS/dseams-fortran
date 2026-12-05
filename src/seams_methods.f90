@@ -2,7 +2,7 @@
 submodule (seams) seams_methods
   use, intrinsic :: iso_fortran_env, only: int64, error_unit
   use, intrinsic :: iso_c_binding, only: c_sizeof, c_int32_t
-  use seams_kinds, only: c_ptr, c_null_ptr, c_associated, c_loc, c_int, c_double, c_char, c_null_char
+  use seams_kinds, only: c_ptr, c_null_ptr, c_associated, c_loc, c_int, c_double, c_char, c_null_char, c_f_pointer
   use seams_c, only: seams_version_string, seams_label_name, seams_status_string, &
     seams_set_num_threads, seams_get_num_threads, seams_system_create, &
     seams_system_set_ortho, seams_system_set_frame, seams_system_read, seams_system_count, &
@@ -16,7 +16,8 @@ submodule (seams) seams_methods
     seams_site_table, seams_system_symmetry, seams_brine_analyse, seams_brine_fronts, &
     seams_brine_rejection, seams_brine_profile, seams_brine_pockets, seams_path_nframes, &
     seams_directed_hbond, seams_directed_hbonds, seams_system_ids, &
-    seams_hbond_tcf_create, seams_hbond_tcf_push, seams_hbond_tcf_curve
+    seams_hbond_tcf_create, seams_hbond_tcf_push, seams_hbond_tcf_curve, &
+    seams_voronoi_view, seams_voronoi_find, seams_voronoi_get_view, seams_voronoi_destroy
   use seams_support, only: handle_acquire, handle_release, handle_share, handle_get, &
     c_to_f, f_to_c, check_status, copy_key, kind_system, kind_neighbours, kind_rings, &
     kind_cages, kind_topo, kind_brine, kind_hbond_tcf
@@ -800,6 +801,71 @@ contains
     end if
     call check_status(code, raw, stat, errmsg)
   end procedure hbond_lifetime_curve
+
+  module procedure frame_voronoi
+    type(c_ptr) :: raw, result
+    type(seams_voronoi_view) :: view
+    integer(c_int) :: code
+    integer :: ns, nf, nv, alloc_status
+    real(c_double), pointer :: volumes(:), surfaces(:), areas(:), vertices(:,:)
+    integer(c_size_t), pointer :: site_offsets(:), face_offsets(:)
+    integer(c_int), pointer :: neighbours(:), shifts(:,:)
+
+    raw = open_raw(self%box, stat, errmsg, "frame")
+    if (.not. c_associated(raw)) return
+    code = seams_voronoi_find(raw, opt_real(seed_radius, 0.0_seams_real), result)
+    if (code /= SEAMS_OK) then
+      call check_status(code, raw, stat, errmsg)
+      return
+    end if
+    code = seams_voronoi_get_view(result, view)
+    if (code /= SEAMS_OK) then
+      call check_status(code, result, stat, errmsg)
+      call seams_voronoi_destroy(result)
+      return
+    end if
+    if (min(view%n_sites, view%n_faces, view%n_vertices) < 0_c_size_t .or. &
+        max(view%n_sites, view%n_faces, view%n_vertices) >= int(huge(0), c_size_t)) then
+      call seams_voronoi_destroy(result)
+      call check_status(SEAMS_ERR_RANGE, raw, stat, errmsg, "Voronoi geometry exceeds Fortran array bounds")
+      return
+    end if
+    ns = int(view%n_sites)
+    nf = int(view%n_faces)
+    nv = int(view%n_vertices)
+    allocate(cells%volumes(ns), cells%surface_areas(ns), cells%site_offsets(ns+1), &
+      cells%face_areas(nf), cells%neighbours(nf), cells%shifts(3,nf), &
+      cells%face_offsets(nf+1), cells%vertex_offsets(3,nv), stat=alloc_status)
+    if (alloc_status /= 0) then
+      call seams_voronoi_destroy(result)
+      call check_status(SEAMS_ERR_NOMEM, raw, stat, errmsg, "could not allocate Voronoi geometry")
+      return
+    end if
+    call c_f_pointer(view%site_offsets, site_offsets, [ns+1])
+    call c_f_pointer(view%face_offsets, face_offsets, [nf+1])
+    cells%site_offsets = site_offsets
+    cells%face_offsets = face_offsets
+    if (ns > 0) then
+      call c_f_pointer(view%volumes, volumes, [ns])
+      call c_f_pointer(view%surface_areas, surfaces, [ns])
+      cells%volumes = volumes
+      cells%surface_areas = surfaces
+    end if
+    if (nf > 0) then
+      call c_f_pointer(view%face_areas, areas, [nf])
+      call c_f_pointer(view%neighbours, neighbours, [nf])
+      call c_f_pointer(view%shifts, shifts, [3,nf])
+      cells%face_areas = areas
+      cells%neighbours = neighbours + 1
+      cells%shifts = shifts
+    end if
+    if (nv > 0) then
+      call c_f_pointer(view%vertex_offsets, vertices, [3,nv])
+      cells%vertex_offsets = vertices
+    end if
+    call seams_voronoi_destroy(result)
+    call check_status(SEAMS_OK, raw, stat, errmsg)
+  end procedure frame_voronoi
 
   module procedure frame_density
     type(c_ptr) :: raw

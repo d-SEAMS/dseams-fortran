@@ -99,6 +99,7 @@ module seams
     procedure, public :: coordination => frame_coordination
     procedure, public :: hbonds => frame_hbonds
     procedure, public :: directed_hbonds => frame_directed_hbonds
+    procedure, public :: voronoi => frame_voronoi
     procedure, public :: density => frame_density
     procedure, public :: fingerprint => frame_fingerprint
     procedure, public :: contact_pairs => frame_contact_pairs
@@ -127,6 +128,18 @@ module seams
     procedure, public :: close => hbond_lifetime_close
     final :: hbond_lifetime_final
   end type seams_hbond_lifetime
+
+  !> Owned periodic Voronoi geometry. Offsets count faces and vertices from zero.
+  type, public :: seams_voronoi_geometry
+    real(seams_real), allocatable :: volumes(:), surface_areas(:), face_areas(:)
+    integer(c_size_t), allocatable :: site_offsets(:), face_offsets(:)
+    !> One-based frame indices of face neighbours.
+    integer(seams_int), allocatable :: neighbours(:)
+    !> Lattice image triples, shape (3, number of faces).
+    integer(seams_int), allocatable :: shifts(:,:)
+    !> Cartesian displacements, shape (3, number of vertices), in angstrom.
+    real(seams_real), allocatable :: vertex_offsets(:,:)
+  end type seams_voronoi_geometry
 
   !> Cutoff or neighbour graph. `offsets` and `columns` allocate copies.
   type, public :: seams_neighbours
@@ -530,6 +543,15 @@ module seams
       integer(seams_int), intent(in), optional :: hydrogen_type
       real(seams_real), intent(in), optional :: cutoff, dist, angle
       logical, intent(in), optional :: exclude_same_mol
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Copy certified periodic cell volumes, areas and image-resolved faces.
+    module subroutine frame_voronoi(self, cells, seed_radius, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      type(seams_voronoi_geometry), intent(out) :: cells
+      real(seams_real), intent(in), optional :: seed_radius
       integer(seams_int), intent(out), optional :: stat
       character(len=:), allocatable, intent(out), optional :: errmsg
     end subroutine

@@ -16,6 +16,7 @@ the matching `seams-core release <https://github.com/d-SEAMS/seams-core/releases
    rings
    hydrogen-bonds
    radial-structure
+   voronoi
    interface
    brine
    nucleation

@@ -47,6 +47,13 @@ module seams_c
     real(c_double) :: d_ah, d_da, angle
   end type
 
+  !> Borrowed Voronoi geometry arrays. The result handle owns this storage.
+  type, bind(C) :: seams_voronoi_view
+    integer(c_size_t) :: n_sites, n_faces, n_vertices
+    type(c_ptr) :: volumes, surface_areas, site_offsets, face_areas
+    type(c_ptr) :: neighbours, shifts, face_offsets, vertex_offsets
+  end type seams_voronoi_view
+
   interface
   !> Version text, for example 2.14.2. The pointer is static; the caller does not free it.
     function seams_version_string() bind(C, name="seams_version_string")
@@ -393,6 +400,29 @@ module seams_c
       integer(c_size_t), intent(out) :: n
       integer(c_int) :: seams_hbond_tcf_curve
     end function
+
+  !> Construct certified ordinary periodic Voronoi cells.
+    function seams_voronoi_find(sys, seed_radius, out) bind(C, name="seams_voronoi_find")
+      import :: c_ptr, c_int, c_double
+      type(c_ptr), value :: sys
+      real(c_double), value :: seed_radius
+      type(c_ptr), intent(out) :: out
+      integer(c_int) :: seams_voronoi_find
+    end function
+
+  !> Borrow the result arrays until the result handle is destroyed.
+    function seams_voronoi_get_view(cells, view) bind(C, name="seams_voronoi_get_view")
+      import :: c_ptr, c_int, seams_voronoi_view
+      type(c_ptr), value :: cells
+      type(seams_voronoi_view), intent(out) :: view
+      integer(c_int) :: seams_voronoi_get_view
+    end function
+
+  !> Destroy the result and invalidate its borrowed arrays.
+    subroutine seams_voronoi_destroy(cells) bind(C, name="seams_voronoi_destroy")
+      import :: c_ptr
+      type(c_ptr), value :: cells
+    end subroutine
 
   !> Number density along one cell axis. axis is 0, 1, or 2.
     function seams_density_axis(sys, typ, bins, axis, z, rho, cap, n_out) &

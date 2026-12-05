@@ -113,6 +113,25 @@ if not meson.is_subproject()
   )
   test('fortran_hbond_lifetime', hbond_lifetime, args: [root], env: fortran_env, timeout: 180)
 
+  voronoi = executable(
+    'test_fortran_voronoi',
+    files('test/test_voronoi.f90'),
+    dependencies: dseams_fortran_dep,
+    link_language: 'fortran',
+  )
+  test('fortran_voronoi', voronoi, args: [root], env: fortran_env, timeout: 180)
+
+  voronoi_demo = executable(
+    'fortran_voronoi_demo',
+    files('example/voronoi_geometry.f90'),
+    dependencies: dseams_fortran_dep,
+    link_language: 'fortran',
+  )
+  test('fortran_voronoi_demo', voronoi_demo,
+    args: [root / 'input/traj/voronoi-one.lammpstrj'], env: fortran_env, timeout: 180)
+
+
+
   hbond_demo = executable(
     'fortran_hbond_lifetime_demo',
     files('example/hbond_lifetime.f90'),
