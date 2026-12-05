@@ -16,6 +16,8 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 ### Added
 
+- Expose certified periodic Voronoi volumes, surface areas, image-resolved faces
+  and vertices through the native Fortran interface.
 - Expose directed hydrogen-bond geometry with persistent atom IDs and
   reference-counted streaming intermittent and continuous lifetime curves.
 
