@@ -10,7 +10,7 @@
 !! failed call `error stop` with the library message. Present `stat`
 !! receives the `seams.h` code and `errmsg` receives the detail.
 module seams
-  use seams_kinds, only: seams_int, seams_real
+  use seams_kinds, only: seams_int, seams_real, c_size_t
   use seams_support, only: handle_box, handle_share, handle_release
   implicit none
   private
@@ -98,6 +98,7 @@ module seams
     procedure, public :: running_cn => frame_running_cn
     procedure, public :: coordination => frame_coordination
     procedure, public :: hbonds => frame_hbonds
+    procedure, public :: directed_hbonds => frame_directed_hbonds
     procedure, public :: density => frame_density
     procedure, public :: fingerprint => frame_fingerprint
     procedure, public :: contact_pairs => frame_contact_pairs
@@ -109,6 +110,23 @@ module seams
     procedure, public :: brine => frame_brine
     final :: frame_final
   end type seams_frame
+
+  !> One directed bond with persistent atom IDs and minimum-image geometry.
+  type, public :: seams_hbond_edge
+    integer(seams_int) :: donor, hydrogen, acceptor
+    real(seams_real) :: d_da, d_ah, angle
+  end type seams_hbond_edge
+
+  !> Streaming lifetime curves. Assignment shares the accumulator.
+  type, public :: seams_hbond_lifetime
+    private
+    type(handle_box), pointer :: box => null()
+  contains
+    procedure, public :: push => hbond_lifetime_push
+    procedure, public :: curve => hbond_lifetime_curve
+    procedure, public :: close => hbond_lifetime_close
+    final :: hbond_lifetime_final
+  end type seams_hbond_lifetime
 
   !> Cutoff or neighbour graph. `offsets` and `columns` allocate copies.
   type, public :: seams_neighbours
@@ -177,6 +195,8 @@ module seams
 
   !> Empty frame. The caller owns the result.
   public :: new_frame
+  !> Create a streaming hydrogen-bond lifetime accumulator.
+  public :: new_hbond_lifetime
   !> Library version text.
   public :: version_text
   !> Set the OpenMP width. Zero restores the default.
@@ -199,6 +219,7 @@ module seams
   public :: assignment(=)
   interface assignment(=)
     module procedure frame_assign
+    module procedure hbond_lifetime_assign
     module procedure neighbour_assign
     module procedure ring_assign
     module procedure cage_assign
@@ -212,6 +233,34 @@ module seams
       integer(seams_int), intent(out), optional :: stat
       character(len=:), allocatable, intent(out), optional :: errmsg
     end function
+
+    !> Lag and stride are measured in saved frames; dt is their spacing.
+    module function new_hbond_lifetime(max_lag, dt, origin_stride, directed, stat, errmsg) result(self)
+      integer(seams_int), intent(in) :: max_lag
+      real(seams_real), intent(in) :: dt
+      integer(seams_int), intent(in), optional :: origin_stride
+      logical, intent(in), optional :: directed
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+      type(seams_hbond_lifetime) :: self
+    end function
+
+    !> Push one saved frame, including an empty frame when no bonds exist.
+    module subroutine hbond_lifetime_push(self, donors, acceptors, stat, errmsg)
+      class(seams_hbond_lifetime), intent(inout) :: self
+      integer(seams_int), target, contiguous, intent(in) :: donors(:), acceptors(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Copy time, intermittent correlation, continuous survival and origin counts.
+    module subroutine hbond_lifetime_curve(self, time, intermittent, continuous, origins, stat, errmsg)
+      class(seams_hbond_lifetime), intent(in) :: self
+      real(seams_real), allocatable, target, intent(out) :: time(:), intermittent(:), continuous(:)
+      integer(c_size_t), allocatable, target, intent(out) :: origins(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
 
     module function version_text() result(text)
       character(len=:), allocatable :: text
@@ -471,6 +520,19 @@ module seams
       character(len=:), allocatable, intent(out), optional :: errmsg
       integer(seams_int) :: n_bonds
     end function
+
+    !> Directed edges for independent donor and acceptor type sets.
+    module subroutine frame_directed_hbonds(self, donor_types, acceptor_types, edges, &
+        hydrogen_type, cutoff, dist, angle, exclude_same_mol, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      integer(seams_int), target, contiguous, intent(in) :: donor_types(:), acceptor_types(:)
+      type(seams_hbond_edge), allocatable, intent(out) :: edges(:)
+      integer(seams_int), intent(in), optional :: hydrogen_type
+      real(seams_real), intent(in), optional :: cutoff, dist, angle
+      logical, intent(in), optional :: exclude_same_mol
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
 
     !> `axis` is 0, 1, or 2. It defaults to 2.
     module subroutine frame_density(self, z, rho, typ, bins, axis, stat, errmsg)
@@ -803,4 +865,22 @@ contains
     class(seams_brine), intent(inout) :: self
     call handle_release(self%box)
   end subroutine brine_close
+  !> Share this owner's accumulator.
+  subroutine hbond_lifetime_assign(lhs, rhs)
+    type(seams_hbond_lifetime), intent(inout) :: lhs
+    type(seams_hbond_lifetime), intent(in) :: rhs
+    call handle_share(lhs%box, rhs%box)
+  end subroutine hbond_lifetime_assign
+
+  !> Release the accumulator when the last owner closes.
+  subroutine hbond_lifetime_final(self)
+    type(seams_hbond_lifetime), intent(inout) :: self
+    call handle_release(self%box)
+  end subroutine hbond_lifetime_final
+
+  !> Release this owner's reference.
+  subroutine hbond_lifetime_close(self)
+    class(seams_hbond_lifetime), intent(inout) :: self
+    call handle_release(self%box)
+  end subroutine hbond_lifetime_close
 end module seams

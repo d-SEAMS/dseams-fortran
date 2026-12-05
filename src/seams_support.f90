@@ -12,7 +12,7 @@ module seams_support
     c_null_char, c_size_t, c_int, c_f_pointer
   use seams_c, only: seams_handle_error, seams_last_error, seams_system_destroy, &
     seams_neighbours_destroy, seams_rings_destroy, seams_cages_destroy, &
-    seams_fingerprint_destroy, seams_brine_destroy, SEAMS_OK
+    seams_fingerprint_destroy, seams_brine_destroy, seams_hbond_tcf_destroy, SEAMS_OK
   implicit none
   private
 
@@ -25,6 +25,7 @@ module seams_support
   integer, parameter, public :: kind_cages = 4
   integer, parameter, public :: kind_topo = 5
   integer, parameter, public :: kind_brine = 6
+  integer, parameter, public :: kind_hbond_tcf = 7
 
   type :: handle_box
     type(c_ptr) :: raw = c_null_ptr
@@ -76,6 +77,8 @@ contains
         call seams_fingerprint_destroy(box%raw)
       case (kind_brine)
         call seams_brine_destroy(box%raw)
+      case (kind_hbond_tcf)
+        call seams_hbond_tcf_destroy(box%raw)
       end select
       box%raw = c_null_ptr
     end if

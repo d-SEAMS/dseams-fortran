@@ -1,7 +1,8 @@
 ! Copyright (c) d-SEAMS developers
 submodule (seams) seams_methods
   use, intrinsic :: iso_fortran_env, only: int64, error_unit
-  use seams_kinds, only: c_ptr, c_null_ptr, c_associated, c_loc, c_int, c_double, c_size_t, c_char, c_null_char
+  use, intrinsic :: iso_c_binding, only: c_sizeof, c_int32_t
+  use seams_kinds, only: c_ptr, c_null_ptr, c_associated, c_loc, c_int, c_double, c_char, c_null_char
   use seams_c, only: seams_version_string, seams_label_name, seams_status_string, &
     seams_set_num_threads, seams_get_num_threads, seams_system_create, &
     seams_system_set_ortho, seams_system_set_frame, seams_system_read, seams_system_count, &
@@ -13,10 +14,12 @@ submodule (seams) seams_methods
     seams_density_axis, seams_fingerprint, seams_fingerprint_key, seams_fingerprint_atom, &
     seams_fingerprint_rings, seams_contact_pairs, seams_domains, seams_prisms, seams_monolayer, &
     seams_site_table, seams_system_symmetry, seams_brine_analyse, seams_brine_fronts, &
-    seams_brine_rejection, seams_brine_profile, seams_brine_pockets, seams_path_nframes
+    seams_brine_rejection, seams_brine_profile, seams_brine_pockets, seams_path_nframes, &
+    seams_directed_hbond, seams_directed_hbonds, seams_system_ids, &
+    seams_hbond_tcf_create, seams_hbond_tcf_push, seams_hbond_tcf_curve
   use seams_support, only: handle_acquire, handle_release, handle_share, handle_get, &
     c_to_f, f_to_c, check_status, copy_key, kind_system, kind_neighbours, kind_rings, &
-    kind_cages, kind_topo, kind_brine
+    kind_cages, kind_topo, kind_brine, kind_hbond_tcf
   implicit none
 
   ! has_chemfiles and has_readcon used to cache their answer in a
@@ -667,6 +670,136 @@ contains
     n_bonds = int(bonds, seams_int)
     call check_status(code, raw, stat, errmsg)
   end procedure frame_hbonds
+
+  module procedure frame_directed_hbonds
+    type(c_ptr) :: raw, dptr, aptr
+    type(seams_directed_hbond), target, allocatable :: buffer(:)
+    integer(c_int), allocatable :: ids(:)
+    integer(c_int) :: code, h, exclude
+    integer(c_size_t) :: n, cap, nd, na, i
+    integer :: alloc_status, natoms
+    real(c_double) :: pair, ah, deg
+    raw = open_raw(self%box, stat, errmsg, "frame")
+    if (.not. c_associated(raw)) return
+    nd = size(donor_types, kind=c_size_t)
+    na = size(acceptor_types, kind=c_size_t)
+    dptr = c_null_ptr
+    aptr = c_null_ptr
+    if (nd > 0) dptr = c_loc(donor_types)
+    if (na > 0) aptr = c_loc(acceptor_types)
+    pair = opt_real(cutoff, 3.5_seams_real)
+    ah = opt_real(dist, 2.42_seams_real)
+    deg = opt_real(angle, 30.0_seams_real)
+    h = opt_int(hydrogen_type, 2_seams_int)
+    exclude = 1_c_int
+    if (present(exclude_same_mol)) exclude = merge(1_c_int, 0_c_int, exclude_same_mol)
+    code = seams_directed_hbonds(raw, pair, ah, deg, dptr, nd, aptr, na, h, exclude, c_null_ptr, 0_c_size_t, n)
+    if (code /= SEAMS_OK) then
+      call check_status(code, raw, stat, errmsg)
+      return
+    end if
+    allocate(buffer(n), edges(n), stat=alloc_status)
+    if (alloc_status /= 0) then
+      call check_status(SEAMS_ERR_NOMEM, raw, stat, errmsg, "could not allocate directed edges")
+      return
+    end if
+    if (n > 0) then
+      buffer%size = int(c_sizeof(buffer(1)), c_int32_t)
+      cap = n
+      code = seams_directed_hbonds(raw, pair, ah, deg, dptr, nd, aptr, na, h, exclude, c_loc(buffer), cap, n)
+      if (code /= SEAMS_OK) then
+        deallocate(edges)
+        call check_status(code, raw, stat, errmsg)
+        return
+      end if
+      natoms = seams_system_count(raw)
+      allocate(ids(natoms), stat=alloc_status)
+      if (alloc_status /= 0) then
+        deallocate(edges)
+        call check_status(SEAMS_ERR_NOMEM, raw, stat, errmsg, "could not allocate atom IDs")
+        return
+      end if
+      code = seams_system_ids(raw, ids, int(natoms, c_size_t))
+      if (code /= SEAMS_OK) then
+        deallocate(edges)
+        call check_status(code, raw, stat, errmsg)
+        return
+      end if
+      do i = 1, n
+        if (min(buffer(i)%donor, buffer(i)%hydrogen, buffer(i)%acceptor) < 0 .or. &
+            max(buffer(i)%donor, buffer(i)%hydrogen, buffer(i)%acceptor) >= natoms) then
+          deallocate(edges)
+          call check_status(SEAMS_ERR_INTERNAL, raw, stat, errmsg, "directed edge has an invalid frame index")
+          return
+        end if
+        edges(i) = seams_hbond_edge(ids(buffer(i)%donor+1), ids(buffer(i)%hydrogen+1), &
+          ids(buffer(i)%acceptor+1), buffer(i)%d_da, buffer(i)%d_ah, buffer(i)%angle)
+      end do
+    end if
+    call check_status(SEAMS_OK, raw, stat, errmsg)
+  end procedure frame_directed_hbonds
+
+  module procedure new_hbond_lifetime
+    type(c_ptr) :: raw
+    integer(c_int) :: code, direction
+    integer(c_size_t) :: stride
+    if (max_lag < 0 .or. opt_int(origin_stride, 1_seams_int) < 1) then
+      call check_status(SEAMS_ERR_RANGE, c_null_ptr, stat, errmsg, "invalid lifetime lag or origin stride")
+      return
+    end if
+    stride = int(opt_int(origin_stride, 1_seams_int), c_size_t)
+    direction = 1_c_int
+    if (present(directed)) direction = merge(1_c_int, 0_c_int, directed)
+    code = seams_hbond_tcf_create(int(max_lag, c_size_t), stride, dt, direction, raw)
+    if (code == SEAMS_OK) call handle_acquire(self%box, raw, kind_hbond_tcf)
+    call check_status(code, raw, stat, errmsg)
+  end procedure new_hbond_lifetime
+
+  module procedure hbond_lifetime_push
+    type(c_ptr) :: raw, dptr, aptr
+    integer(c_size_t) :: n
+    integer(c_int) :: code
+    raw = open_raw(self%box, stat, errmsg, "hydrogen-bond lifetime")
+    if (.not. c_associated(raw)) return
+    n = size(donors, kind=c_size_t)
+    if (n /= size(acceptors, kind=c_size_t)) then
+      call check_status(SEAMS_ERR_ARG, raw, stat, errmsg, "donor and acceptor arrays must have equal length")
+      return
+    end if
+    dptr = c_null_ptr
+    aptr = c_null_ptr
+    if (n > 0) then
+      dptr = c_loc(donors)
+      aptr = c_loc(acceptors)
+    end if
+    code = seams_hbond_tcf_push(raw, dptr, aptr, n)
+    call check_status(code, raw, stat, errmsg)
+  end procedure hbond_lifetime_push
+
+  module procedure hbond_lifetime_curve
+    type(c_ptr) :: raw
+    integer(c_size_t) :: n, cap
+    integer(c_int) :: code
+    integer :: alloc_status
+    raw = open_raw(self%box, stat, errmsg, "hydrogen-bond lifetime")
+    if (.not. c_associated(raw)) return
+    code = seams_hbond_tcf_curve(raw, c_null_ptr, c_null_ptr, c_null_ptr, c_null_ptr, 0_c_size_t, n)
+    if (code /= SEAMS_OK) then
+      call check_status(code, raw, stat, errmsg)
+      return
+    end if
+    allocate(time(n), intermittent(n), continuous(n), origins(n), stat=alloc_status)
+    if (alloc_status /= 0) then
+      call check_status(SEAMS_ERR_NOMEM, raw, stat, errmsg, "could not allocate lifetime curves")
+      return
+    end if
+    if (n > 0) then
+      cap = n
+      code = seams_hbond_tcf_curve(raw, c_loc(time), c_loc(intermittent), c_loc(continuous), c_loc(origins), cap, n)
+      if (code /= SEAMS_OK) deallocate(time, intermittent, continuous, origins)
+    end if
+    call check_status(code, raw, stat, errmsg)
+  end procedure hbond_lifetime_curve
 
   module procedure frame_density
     type(c_ptr) :: raw

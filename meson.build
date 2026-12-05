@@ -105,6 +105,25 @@ if not meson.is_subproject()
   )
   test('fortran_high', high, args: [root], env: fortran_env, timeout: 180)
 
+  hbond_lifetime = executable(
+    'test_fortran_hbond_lifetime',
+    files('test/test_hbond_lifetime.f90'),
+    dependencies: dseams_fortran_dep,
+    link_language: 'fortran',
+  )
+  test('fortran_hbond_lifetime', hbond_lifetime, args: [root], env: fortran_env, timeout: 180)
+
+  hbond_demo = executable(
+    'fortran_hbond_lifetime_demo',
+    files('example/hbond_lifetime.f90'),
+    dependencies: dseams_fortran_dep,
+    link_language: 'fortran',
+  )
+  test('fortran_hbond_lifetime_demo', hbond_demo,
+    args: [root / 'input/traj/water-dimer.lammpstrj'], env: fortran_env, timeout: 180)
+
+
+
   readers = executable(
     'test_fortran_readers',
     files('test/test_readers.f90'),

@@ -1,7 +1,8 @@
-Count hydrogen bonds in a mixed water frame
-===========================================
+Measure hydrogen-bond geometry and lifetimes
+============================================
 
-Use the Fortran ``seams`` module to count hydrogen bonds in one saved
+Use the Fortran ``seams`` module :cite:p:`goswamiDSEAMSDeferredStructural2020`
+to count hydrogen bonds in one saved
 frame. Start with the mixed TIP4P dump from the examples. In this
 file, oxygen is LAMMPS type 2 and hydrogen is type 1.
 
@@ -51,5 +52,79 @@ binding checkout and run the program from the directory containing
 The geometry defaults are a 3.5 angstrom oxygen neighbour cutoff, a
 2.42 angstrom hydrogen-to-acceptor cutoff and a 30 degree angle cutoff.
 Use the same cutoffs and type IDs when comparing counts between frames.
-To track bond identities across frames and measure their lifetimes,
-follow the `Python trajectory tutorial <https://python.dseams.info/tutorials/hydrogen-bonds.html>`_.
+Identify individual bonds
+-------------------------
+
+The count does not tell us which hydrogen bonds persist. Use
+``frame%directed_hbonds`` to return donor, hydrogen and acceptor atom
+IDs and their geometric distances and angle. The donor and acceptor
+sets are independent, so a mixed water/framework trajectory can use
+different types for its two sets.
+
+The following example uses the small dimer supplied in the Fortran
+checkout. Its two oxygen atoms have IDs 11 and 21, and the hydrogen
+with ID 12 donates one bond.
+
+Measure persistence
+-------------------
+
+The native lifetime accumulator takes one pair of ID arrays per saved
+frame. Push empty arrays when no bonds exist; omitting that frame
+would change the time axis. The time interval ``dt`` is the interval
+between saved frames, not the integration step, and the maximum lag
+is expressed in saved frames. Repeated copies of the same donor–
+acceptor pair in a frame count only once.
+
+This demonstration adds one pair, removes it, then adds it again.
+
+.. literalinclude:: ../../../example/hbond_lifetime.f90
+   :language: fortran
+
+From the Fortran binding checkout, with FPM_LDFLAGS and LD_LIBRARY_PATH
+set for your installed engine as described in :doc:`../howto/build`:
+
+.. code-block:: bash
+
+   fpm run --example hbond_lifetime_demo
+
+.. code-block:: text
+
+   Directed bonds: 1
+   lag(ps) intermittent continuous origins
+     0.0     1.000000     1.000000 3
+     0.5     0.000000     0.000000 2
+     1.0     1.000000     0.000000 1
+
+The intermittent curve asks whether the same bond is present at the
+origin and lag, regardless of interruptions. Continuous survival asks
+whether the bond is present at every saved frame between them. In this
+synthetic sequence, only the intermittent curve returns to one.
+
+.. figure:: ../../_static/hbond-break-return.svg
+   :alt: Intermittent and continuous hydrogen-bond curves for a bond that breaks and reforms.
+
+   The intermittent correlation recovers when the bond returns at
+   1 ps. Continuous survival remains zero.
+
+For a trajectory, replace the three synthetic pushes with a loop over
+the saved frames:
+
+.. code-block:: fortran
+
+   do i = 1, path_nframes(path)
+     call frame%read(path, frame=i, type_filter=-1_seams_int)
+     call frame%directed_hbonds([2_seams_int], [2_seams_int], edges, hydrogen_type=1_seams_int)
+     call lifetime%push(edges%donor, edges%acceptor)
+   end do
+   call lifetime%curve(time, intermittent, continuous, origins)
+
+Here ``path`` is the trajectory file, and ``path_nframes(path)`` gives
+the number of saved frames. Construct ``lifetime`` using the trajectory's frame
+spacing and desired maximum lag. Atom IDs must remain stable across
+the trajectory. Shorter-lived breaks than the sampling interval are
+unresolved, and long lags have fewer eligible origin frames.
+
+Bibliography
+------------
+
+.. bibliography::

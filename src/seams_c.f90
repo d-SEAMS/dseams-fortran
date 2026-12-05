@@ -41,6 +41,12 @@ module seams_c
   !> CHILL+ cubic-ice label.
   integer(c_int), parameter :: SEAMS_LABEL_CUBIC = 0
 
+  !> Layout of a directed edge in the C API. Indices are zero-based.
+  type, bind(C) :: seams_directed_hbond
+    integer(c_int32_t) :: size, donor, hydrogen, acceptor
+    real(c_double) :: d_ah, d_da, angle
+  end type
+
   interface
   !> Version text, for example 2.14.2. The pointer is static; the caller does not free it.
     function seams_version_string() bind(C, name="seams_version_string")
@@ -331,6 +337,61 @@ module seams_c
       integer(c_int), value :: oxygen_type, hydrogen_type
       integer(c_int), intent(out) :: n_bonds
       integer(c_int) :: seams_hbonds
+    end function
+
+  !> Stored atom IDs in C frame order.
+    function seams_system_ids(sys, ids, n) bind(C, name="seams_system_ids")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys
+      integer(c_int), intent(out) :: ids(*)
+      integer(c_size_t), value :: n
+      integer(c_int) :: seams_system_ids
+    end function
+
+  !> Selected directed edges; NULL output queries the required capacity.
+    function seams_directed_hbonds(sys, cutoff, dist, angle, donors, nd, acceptors, na, hydrogen, &
+        exclude, edges, cap, n) bind(C, name="seams_directed_hbonds")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys, donors, acceptors, edges
+      real(c_double), value :: cutoff, dist, angle
+      integer(c_size_t), value :: nd, na, cap
+      integer(c_int), value :: hydrogen, exclude
+      integer(c_size_t), intent(out) :: n
+      integer(c_int) :: seams_directed_hbonds
+    end function
+
+  !> Create an accumulator with fixed lag and origin stride.
+    function seams_hbond_tcf_create(max_lag, stride, dt, directed, out) bind(C, name="seams_hbond_tcf_create")
+      import :: c_ptr, c_int, c_double, c_size_t
+      integer(c_size_t), value :: max_lag, stride
+      real(c_double), value :: dt
+      integer(c_int), value :: directed
+      type(c_ptr), intent(out) :: out
+      integer(c_int) :: seams_hbond_tcf_create
+    end function
+
+  !> Destroy a lifetime accumulator.
+    subroutine seams_hbond_tcf_destroy(tcf) bind(C, name="seams_hbond_tcf_destroy")
+      import :: c_ptr
+      type(c_ptr), value :: tcf
+    end subroutine
+
+  !> Add one frame of donor and acceptor IDs.
+    function seams_hbond_tcf_push(tcf, donors, acceptors, n) bind(C, name="seams_hbond_tcf_push")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: tcf, donors, acceptors
+      integer(c_size_t), value :: n
+      integer(c_int) :: seams_hbond_tcf_push
+    end function
+
+  !> Query or copy the sampled curves and number of origin frames per lag.
+    function seams_hbond_tcf_curve(tcf, time, intermittent, continuous, origins, cap, n) &
+        bind(C, name="seams_hbond_tcf_curve")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: tcf, time, intermittent, continuous, origins
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: n
+      integer(c_int) :: seams_hbond_tcf_curve
     end function
 
   !> Number density along one cell axis. axis is 0, 1, or 2.

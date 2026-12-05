@@ -45,6 +45,11 @@ name = "high"
 source-dir = "test"
 main = "test_high.f90"
 
+[[test]]
+name = "hbond_lifetime"
+source-dir = "test"
+main = "test_hbond_lifetime.f90"
+
 # The language-front task program. It binds libseams_lang directly.
 [[test]]
 name = "lang_tasks"
@@ -98,6 +103,11 @@ main = "cubic.f90"
 name = "minimal"
 source-dir = "example"
 main = "minimal.f90"
+
+[[example]]
+name = "hbond_lifetime_demo"
+source-dir = "example"
+main = "hbond_lifetime.f90"
 
 [install]
 library = true
