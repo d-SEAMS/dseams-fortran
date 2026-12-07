@@ -118,9 +118,12 @@ the saved frames:
      call lifetime%push(edges%donor, edges%acceptor)
    end do
    call lifetime%curve(time, intermittent, continuous, origins)
+   call lifetime%fit(tau_c_int, tau_c_exp, tau_s_int, tau_s_exp)
 
 Here ``path`` is the trajectory file, and ``path_nframes(path)`` gives
-the number of saved frames. Construct ``lifetime`` using the trajectory's frame
+the number of saved frames. ``lifetime%fit`` integrates and fits single
+exponentials to both correlation curves over an optional ``t_start`` to
+``t_end`` window. Construct ``lifetime`` using the trajectory's frame
 spacing and desired maximum lag. Atom IDs must remain stable across
 the trajectory. Shorter-lived breaks than the sampling interval are
 unresolved, and long lags have fewer eligible origin frames.

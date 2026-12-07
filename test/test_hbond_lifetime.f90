@@ -7,6 +7,7 @@ program test_hbond_lifetime
   type(seams_hbond_lifetime) :: lifetime, copy
   type(seams_hbond_edge), allocatable :: edges(:)
   real(seams_real), allocatable :: time(:), intermittent(:), continuous(:)
+  real(seams_real) :: tau_c_int, tau_c_exp, tau_s_int, tau_s_exp
   integer(c_size_t), allocatable :: origins(:)
   integer(seams_int) :: stat
   character(len=512) :: root
@@ -42,6 +43,9 @@ program test_hbond_lifetime
   if (any(abs(continuous - [1.0_seams_real, 0.0_seams_real, 0.0_seams_real]) > 1e-12_seams_real)) &
     error stop "continuous"
   if (any(origins /= [3_c_size_t, 2_c_size_t, 1_c_size_t])) error stop "origins"
+  call copy%fit(tau_c_int, tau_c_exp, tau_s_int, tau_s_exp)
+  if (.not. (tau_c_int >= 0.0_seams_real .and. tau_s_int >= 0.0_seams_real)) &
+    error stop "fit lifetimes"
   call copy%push([11_seams_int], [integer(seams_int)::], stat=stat, errmsg=err)
   if (stat /= SEAMS_ERR_ARG) error stop "shape validation"
   call copy%close()

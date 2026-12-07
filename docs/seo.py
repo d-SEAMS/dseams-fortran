@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add and validate SEO metadata for every generated HTML page."""
+"""Add and validate SEO and plain-text index metadata for every generated HTML page."""
 
 from __future__ import annotations
 
@@ -20,13 +20,24 @@ URL = "https://fortran.dseams.info/"
 REPOSITORY = "https://github.com/d-SEAMS/dseams-fortran"
 IMAGE = "https://dseams.info/images/og-card.png"
 DOI = "https://doi.org/10.1021/acs.jcim.0c00031"
+REPO_ROOT = Path(__file__).resolve().parent.parent
 TITLE = re.compile(r"<title\b[^>]*>(.*?)</title>", re.I | re.S)
 HEAD = re.compile(r"</head\s*>", re.I)
 REMOVE = (
     re.compile(r'<meta\b[^>]*(?:name|property)=["\'](?:description|og:[^"\']+|twitter:[^"\']+)["\'][^>]*>\s*', re.I),
     re.compile(r'<link\b[^>]*rel=["\']canonical["\'][^>]*>\s*', re.I),
+    re.compile(r'<link\b[^>]*title=["\']LLMs Index["\'][^>]*>\s*', re.I),
     re.compile(r'<script\b[^>]*id=["\']seo-json-ld["\'][^>]*>.*?</script>\s*', re.I | re.S),
 )
+
+
+def package_version() -> str:
+    fpm = REPO_ROOT / "fpm.toml"
+    if fpm.is_file():
+        match = re.search(r'^version\s*=\s*"([^"]+)"', fpm.read_text(encoding="utf-8"), re.M)
+        if match:
+            return match.group(1)
+    return ""
 
 
 def all_pages(root: Path) -> list[Path]:
@@ -56,34 +67,37 @@ def current_title(text: str, root: Path, page: Path) -> str:
     return value or page.relative_to(root).with_suffix("").as_posix().replace("/", " - ")
 
 
-def tags(title: str, description: str, page_url: str) -> str:
+def tags(title: str, description: str, page_url: str, version: str) -> str:
     esc = lambda value: html.escape(value, quote=True)
+    app_node = {
+        "@type": "SoftwareApplication",
+        "name": NAME,
+        "description": DESCRIPTION,
+        "url": URL,
+        "applicationCategory": "ScientificApplication",
+        "citation": DOI,
+    }
+    code_node = {
+        "@type": "SoftwareSourceCode",
+        "name": NAME,
+        "description": DESCRIPTION,
+        "url": URL,
+        "codeRepository": REPOSITORY,
+        "programmingLanguage": "Fortran",
+        "license": "https://opensource.org/license/mit",
+        "citation": DOI,
+    }
+    if version:
+        app_node["softwareVersion"] = version
+        code_node["version"] = version
     data = {
         "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "SoftwareApplication",
-                "name": NAME,
-                "description": DESCRIPTION,
-                "url": URL,
-                "applicationCategory": "DeveloperApplication",
-                "citation": DOI,
-            },
-            {
-                "@type": "SoftwareSourceCode",
-                "name": NAME,
-                "description": DESCRIPTION,
-                "url": URL,
-                "codeRepository": REPOSITORY,
-                "programmingLanguage": "Fortran",
-                "license": "https://opensource.org/license/mit",
-                "citation": DOI,
-            },
-        ],
+        "@graph": [app_node, code_node],
     }
     values = [
         f'<meta name="description" content="{esc(description)}">',
         f'<link rel="canonical" href="{esc(page_url)}">',
+        f'<link rel="alternate" type="text/plain" title="LLMs Index" href="{esc(urljoin(URL, "llms.txt"))}">',
         '<meta property="og:type" content="website">',
         f'<meta property="og:site_name" content="{esc(NAME)}">',
         f'<meta property="og:title" content="{esc(title)}">',
@@ -101,11 +115,42 @@ def tags(title: str, description: str, page_url: str) -> str:
     return "\n".join(values)
 
 
+def publish_llms(root: Path) -> None:
+    llms_src = REPO_ROOT / "llms.txt"
+    if not llms_src.is_file():
+        raise RuntimeError(f"missing {llms_src}")
+    llms_text = llms_src.read_text(encoding="utf-8")
+    (root / "llms.txt").write_text(llms_text, encoding="utf-8")
+
+    sections = [llms_text.strip()]
+    readme = REPO_ROOT / "README.md"
+    if readme.is_file():
+        sections.append(
+            "<!-- source: README.md -->\n\n" + readme.read_text(encoding="utf-8").strip()
+        )
+    docs_dir = REPO_ROOT / "docs"
+    for page in sorted(
+        p for p in docs_dir.rglob("*")
+        if p.is_file()
+        and p.suffix in {".rst", ".md"}
+        and "_build" not in p.parts
+        and "orgmode" not in p.parts
+    ):
+        rel = page.relative_to(REPO_ROOT).as_posix()
+        sections.append(
+            f"<!-- source: {rel} -->\n\n" + page.read_text(encoding="utf-8").strip()
+        )
+    (root / "llms-full.txt").write_text(
+        "\n\n---\n\n".join(sections) + "\n", encoding="utf-8"
+    )
+
+
 def enhance(root: Path) -> None:
     root = root.resolve()
     pages = all_pages(root)
     if not pages:
         raise RuntimeError(f"no HTML pages found in {root}")
+    version = package_version()
     used: set[str] = set()
     for page in pages:
         text = page.read_text(encoding="utf-8")
@@ -120,16 +165,28 @@ def enhance(root: Path) -> None:
             text = pattern.sub("", text)
         if not HEAD.search(text):
             raise RuntimeError(f"{page}: missing closing head element")
-        text = HEAD.sub(tags(title, description, canonical(root, page)) + "\n</head>", text, count=1)
+        text = HEAD.sub(
+            tags(title, description, canonical(root, page), version) + "\n</head>",
+            text,
+            count=1,
+        )
         page.write_text(text, encoding="utf-8")
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     for page in pages:
         ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = canonical(root, page)
     ET.ElementTree(sitemap).write(root / "sitemap.xml", encoding="utf-8", xml_declaration=True)
     (root / "robots.txt").write_text(
-        f"User-agent: *\nAllow: /\nSitemap: {urljoin(URL, 'sitemap.xml')}\n",
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Content-Signal: search=yes, ai-input=yes, ai-train=yes\n"
+        "\n"
+        f"Sitemap: {urljoin(URL, 'sitemap.xml')}\n"
+        "\n"
+        f"# Markdown index: {urljoin(URL, 'llms.txt')}\n"
+        f"# Full documentation: {urljoin(URL, 'llms-full.txt')}\n",
         encoding="utf-8",
     )
+    publish_llms(root)
 
 
 def validate(root: Path) -> None:
@@ -192,16 +249,27 @@ def validate(root: Path) -> None:
         )
         if not any(
             {item.get("@type") for item in json.loads(script).get("@graph", [])}
-            >= {"SoftwareApplication", "SoftwareSourceCode"} and DOI in script
+            >= {"SoftwareApplication", "SoftwareSourceCode"}
+            and DOI in script
+            and '"softwareVersion"' in script
             for script in scripts
         ):
             raise RuntimeError(f"{page}: missing required software JSON-LD")
     locations = {node.text for node in ET.parse(root / "sitemap.xml").findall(".//{*}loc")}
     if locations != canonicals:
         raise RuntimeError("sitemap URLs do not match generated HTML canonicals")
-    robots = (root / "robots.txt").read_text(encoding="utf-8").splitlines()
-    if robots != ["User-agent: *", "Allow: /", f"Sitemap: {urljoin(URL, 'sitemap.xml')}"]:
-        raise RuntimeError("robots.txt must allow crawling and name the custom-domain sitemap")
+    for asset in ("llms.txt", "llms-full.txt"):
+        target = root / asset
+        if not target.is_file() or target.stat().st_size == 0:
+            raise RuntimeError(f"missing {asset}")
+    robots = (root / "robots.txt").read_text(encoding="utf-8")
+    if (
+        "User-agent: *" not in robots
+        or "Allow: /" not in robots
+        or "Content-Signal:" not in robots
+        or f"Sitemap: {urljoin(URL, 'sitemap.xml')}" not in robots
+    ):
+        raise RuntimeError("robots.txt must allow crawling, set Content-Signal, and name the custom-domain sitemap")
     print(f"SEO validated for {len(pages)} HTML pages")
 
 
