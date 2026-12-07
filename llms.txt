@@ -4,8 +4,10 @@
 
 Kinds are `seams_real` (`real64`) and `seams_int` (`int32`); coordinates have shape `(3, n)`. The package links an installed libseams and does not build one: fpm takes the library directory from `FPM_LDFLAGS`, meson from the `seams` pkg-config module or `-Dseams_libdir`. The README gives the fpm dependency snippet for the matching release. Contributor instructions are in the contributing guide at the repository root.
 
-## Repository docs
+## Documentation
 
+- [Documentation site](https://fortran.dseams.info/): Getting started, user guide, tutorials, and generated FORD API reference.
+- [Full documentation bundle](https://fortran.dseams.info/llms-full.txt): Single-file concatenation of this index, README, and all Sphinx/Markdown manual pages for offline reading and single-context ingestion.
 - [README](https://github.com/d-SEAMS/dseams-fortran/blob/main/README.md): Install libseams, link flags for fpm, tests, the meson subproject, the one-file build and development against seams-core.
 - [Release steps](https://github.com/d-SEAMS/dseams-fortran/blob/main/docs/orgmode/contributing/developer/release.org): From a clean clone to the fortran-lang fpm registry.
 - [Manual](https://github.com/d-SEAMS/dseams-fortran/blob/main/docs/index.rst): Getting started, user guide, API reference and development. Sphinx builds it; FORD fills the API reference.

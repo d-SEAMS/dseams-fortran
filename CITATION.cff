@@ -17,7 +17,7 @@ date-released: "2026-12-05"
 # [[[end]]]
 license: MIT
 repository-code: "https://github.com/d-SEAMS/dseams-fortran"
-url: "https://docs.dseams.info"
+url: "https://fortran.dseams.info"
 authors:
   - family-names: Goswami
     given-names: Rohit

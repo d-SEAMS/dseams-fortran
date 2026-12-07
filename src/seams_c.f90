@@ -401,6 +401,16 @@ module seams_c
       integer(c_int) :: seams_hbond_tcf_curve
     end function
 
+  !> Fit integrated and single-exponential relaxation times to the accumulated curves.
+    function seams_hbond_tcf_fit(tcf, t_start, t_end, tau_c_int, tau_c_exp, tau_s_int, tau_s_exp) &
+        bind(C, name="seams_hbond_tcf_fit")
+      import :: c_ptr, c_int, c_double
+      type(c_ptr), value :: tcf
+      real(c_double), value :: t_start, t_end
+      real(c_double), intent(out) :: tau_c_int, tau_c_exp, tau_s_int, tau_s_exp
+      integer(c_int) :: seams_hbond_tcf_fit
+    end function
+
   !> Construct certified ordinary periodic Voronoi cells.
     function seams_voronoi_find(sys, seed_radius, out) bind(C, name="seams_voronoi_find")
       import :: c_ptr, c_int, c_double

@@ -125,6 +125,7 @@ module seams
   contains
     procedure, public :: push => hbond_lifetime_push
     procedure, public :: curve => hbond_lifetime_curve
+    procedure, public :: fit => hbond_lifetime_fit
     procedure, public :: close => hbond_lifetime_close
     final :: hbond_lifetime_final
   end type seams_hbond_lifetime
@@ -271,6 +272,16 @@ module seams
       class(seams_hbond_lifetime), intent(in) :: self
       real(seams_real), allocatable, target, intent(out) :: time(:), intermittent(:), continuous(:)
       integer(c_size_t), allocatable, target, intent(out) :: origins(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Fit integrated and single-exponential relaxation times to the curves.
+    module subroutine hbond_lifetime_fit(self, tau_c_int, tau_c_exp, tau_s_int, tau_s_exp, &
+        t_start, t_end, stat, errmsg)
+      class(seams_hbond_lifetime), intent(in) :: self
+      real(seams_real), intent(out) :: tau_c_int, tau_c_exp, tau_s_int, tau_s_exp
+      real(seams_real), intent(in), optional :: t_start, t_end
       integer(seams_int), intent(out), optional :: stat
       character(len=:), allocatable, intent(out), optional :: errmsg
     end subroutine

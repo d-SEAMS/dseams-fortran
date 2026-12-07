@@ -16,7 +16,7 @@ submodule (seams) seams_methods
     seams_site_table, seams_system_symmetry, seams_brine_analyse, seams_brine_fronts, &
     seams_brine_rejection, seams_brine_profile, seams_brine_pockets, seams_path_nframes, &
     seams_directed_hbond, seams_directed_hbonds, seams_system_ids, &
-    seams_hbond_tcf_create, seams_hbond_tcf_push, seams_hbond_tcf_curve, &
+    seams_hbond_tcf_create, seams_hbond_tcf_push, seams_hbond_tcf_curve, seams_hbond_tcf_fit, &
     seams_voronoi_view, seams_voronoi_find, seams_voronoi_get_view, seams_voronoi_destroy
   use seams_support, only: handle_acquire, handle_release, handle_share, handle_get, &
     c_to_f, f_to_c, check_status, copy_key, kind_system, kind_neighbours, kind_rings, &
@@ -576,17 +576,23 @@ contains
     type(c_ptr) :: raw, count_ptr, volume_ptr
     integer(c_size_t) :: n, cap
     integer(c_int) :: code
+    integer(seams_int) :: nbins
     real(seams_real), allocatable, target :: rbuf(:), gbuf(:)
     integer(seams_int), allocatable, target :: cbuf(:)
     real(seams_real), target :: volume_b
     raw = open_raw(self%box, stat, errmsg, "frame")
     if (.not. c_associated(raw)) return
-    code = seams_rdf(raw, opt_real(rmax, 6.0_seams_real), opt_int(bins, 0_seams_int), &
-      opt_int(type_i, 0_seams_int), opt_int(type_j, 0_seams_int), c_null_ptr, c_null_ptr, &
-      c_null_ptr, 0_c_size_t, n, c_null_ptr)
-    if (code /= SEAMS_OK) then
-      call check_status(code, raw, stat, errmsg)
-      return
+    nbins = opt_int(bins, 0_seams_int)
+    if (nbins > 0_seams_int) then
+      n = int(nbins, c_size_t)
+    else
+      code = seams_rdf(raw, opt_real(rmax, 6.0_seams_real), nbins, &
+        opt_int(type_i, 0_seams_int), opt_int(type_j, 0_seams_int), c_null_ptr, c_null_ptr, &
+        c_null_ptr, 0_c_size_t, n, c_null_ptr)
+      if (code /= SEAMS_OK) then
+        call check_status(code, raw, stat, errmsg)
+        return
+      end if
     end if
     allocate(rbuf(n), gbuf(n))
     count_ptr = c_null_ptr
@@ -597,16 +603,16 @@ contains
     volume_ptr = c_null_ptr
     if (present(volume)) volume_ptr = c_loc(volume_b)
     cap = n
-    code = seams_rdf(raw, opt_real(rmax, 6.0_seams_real), opt_int(bins, 0_seams_int), &
+    code = seams_rdf(raw, opt_real(rmax, 6.0_seams_real), nbins, &
       opt_int(type_i, 0_seams_int), opt_int(type_j, 0_seams_int), c_loc(rbuf), c_loc(gbuf), &
       count_ptr, cap, n, volume_ptr)
     if (code /= SEAMS_OK) then
       call check_status(code, raw, stat, errmsg)
       return
     end if
-    r = rbuf
-    g = gbuf
-    if (present(count)) count = cbuf
+    r = rbuf(1:n)
+    g = gbuf(1:n)
+    if (present(count)) count = cbuf(1:n)
     if (present(volume)) volume = volume_b
     call check_status(code, raw, stat, errmsg)
   end procedure frame_rdf
@@ -615,26 +621,32 @@ contains
     type(c_ptr) :: raw
     integer(c_size_t) :: n, cap
     integer(c_int) :: code
+    integer(seams_int) :: nbins
     real(seams_real), allocatable, target :: rbuf(:), cbuf(:)
     raw = open_raw(self%box, stat, errmsg, "frame")
     if (.not. c_associated(raw)) return
-    code = seams_running_cn(raw, opt_real(rmax, 6.0_seams_real), opt_int(bins, 0_seams_int), &
-      opt_int(type_i, 0_seams_int), opt_int(type_j, 0_seams_int), c_null_ptr, c_null_ptr, &
-      0_c_size_t, n)
-    if (code /= SEAMS_OK) then
-      call check_status(code, raw, stat, errmsg)
-      return
+    nbins = opt_int(bins, 0_seams_int)
+    if (nbins > 0_seams_int) then
+      n = int(nbins, c_size_t)
+    else
+      code = seams_running_cn(raw, opt_real(rmax, 6.0_seams_real), nbins, &
+        opt_int(type_i, 0_seams_int), opt_int(type_j, 0_seams_int), c_null_ptr, c_null_ptr, &
+        0_c_size_t, n)
+      if (code /= SEAMS_OK) then
+        call check_status(code, raw, stat, errmsg)
+        return
+      end if
     end if
     allocate(rbuf(n), cbuf(n))
     cap = n
-    code = seams_running_cn(raw, opt_real(rmax, 6.0_seams_real), opt_int(bins, 0_seams_int), &
+    code = seams_running_cn(raw, opt_real(rmax, 6.0_seams_real), nbins, &
       opt_int(type_i, 0_seams_int), opt_int(type_j, 0_seams_int), c_loc(rbuf), c_loc(cbuf), cap, n)
     if (code /= SEAMS_OK) then
       call check_status(code, raw, stat, errmsg)
       return
     end if
-    r = rbuf
-    cn = cbuf
+    r = rbuf(1:n)
+    cn = cbuf(1:n)
     call check_status(code, raw, stat, errmsg)
   end procedure frame_running_cn
 
@@ -802,6 +814,27 @@ contains
     call check_status(code, raw, stat, errmsg)
   end procedure hbond_lifetime_curve
 
+  module procedure hbond_lifetime_fit
+    type(c_ptr) :: raw
+    integer(c_int) :: code
+    real(c_double) :: c_int_v, c_exp_v, s_int_v, s_exp_v
+    tau_c_int = 0.0_seams_real
+    tau_c_exp = 0.0_seams_real
+    tau_s_int = 0.0_seams_real
+    tau_s_exp = 0.0_seams_real
+    raw = open_raw(self%box, stat, errmsg, "hydrogen-bond lifetime")
+    if (.not. c_associated(raw)) return
+    code = seams_hbond_tcf_fit(raw, opt_real(t_start, 0.0_seams_real), opt_real(t_end, 0.0_seams_real), &
+      c_int_v, c_exp_v, s_int_v, s_exp_v)
+    if (code == SEAMS_OK) then
+      tau_c_int = c_int_v
+      tau_c_exp = c_exp_v
+      tau_s_int = s_int_v
+      tau_s_exp = s_exp_v
+    end if
+    call check_status(code, raw, stat, errmsg)
+  end procedure hbond_lifetime_fit
+
   module procedure frame_voronoi
     type(c_ptr) :: raw, result
     type(seams_voronoi_view) :: view
@@ -871,26 +904,32 @@ contains
     type(c_ptr) :: raw
     integer(c_size_t) :: n, cap
     integer(c_int) :: code
+    integer(seams_int) :: nbins
     real(seams_real), allocatable, target :: zbuf(:), rbuf(:)
     raw = open_raw(self%box, stat, errmsg, "frame")
     if (.not. c_associated(raw)) return
-    code = seams_density_axis(raw, opt_int(typ, 0_seams_int), opt_int(bins, 0_seams_int), &
-      opt_int(axis, 2_seams_int), c_null_ptr, c_null_ptr, 0_c_size_t, n)
-    if (code /= SEAMS_OK) then
-      call check_status(code, raw, stat, errmsg)
-      return
+    nbins = opt_int(bins, 0_seams_int)
+    if (nbins > 0_seams_int) then
+      n = int(nbins, c_size_t)
+    else
+      code = seams_density_axis(raw, opt_int(typ, 0_seams_int), nbins, &
+        opt_int(axis, 2_seams_int), c_null_ptr, c_null_ptr, 0_c_size_t, n)
+      if (code /= SEAMS_OK) then
+        call check_status(code, raw, stat, errmsg)
+        return
+      end if
     end if
     allocate(zbuf(n), rbuf(n))
     cap = n
-    code = seams_density_axis(raw, opt_int(typ, 0_seams_int), opt_int(bins, 0_seams_int), &
+    code = seams_density_axis(raw, opt_int(typ, 0_seams_int), nbins, &
       opt_int(axis, 2_seams_int), c_loc(zbuf), c_loc(rbuf), cap, n)
     if (code /= SEAMS_OK) then
       deallocate(zbuf, rbuf)
       call check_status(code, raw, stat, errmsg)
       return
     end if
-    z = zbuf
-    rho = rbuf
+    z = zbuf(1:n)
+    rho = rbuf(1:n)
     deallocate(zbuf, rbuf)
     call check_status(code, raw, stat, errmsg)
   end procedure frame_density
