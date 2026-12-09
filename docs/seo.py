@@ -132,9 +132,8 @@ def publish_llms(root: Path) -> None:
     for page in sorted(
         p for p in docs_dir.rglob("*")
         if p.is_file()
-        and p.suffix in {".rst", ".md"}
+        and p.suffix in {".rst", ".org"}
         and "_build" not in p.parts
-        and "orgmode" not in p.parts
     ):
         rel = page.relative_to(REPO_ROOT).as_posix()
         sections.append(
@@ -182,7 +181,7 @@ def enhance(root: Path) -> None:
         "\n"
         f"Sitemap: {urljoin(URL, 'sitemap.xml')}\n"
         "\n"
-        f"# Markdown index: {urljoin(URL, 'llms.txt')}\n"
+        f"# Documentation index: {urljoin(URL, 'llms.txt')}\n"
         f"# Full documentation: {urljoin(URL, 'llms-full.txt')}\n",
         encoding="utf-8",
     )

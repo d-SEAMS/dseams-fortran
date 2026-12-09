@@ -18,15 +18,13 @@ version = "2.16.3"
 release = "2.16.3"
 # [[[end]]]
 
-extensions = ["myst_parser", "sphinxcontrib.bibtex"]
+extensions = ["sphinxcontrib.bibtex"]
 bibtex_bibfiles = ["references.bib"]
 source_suffix = {
     ".rst": "restructuredtext",
-    ".md": "markdown",
 }
-exclude_patterns = ["_build", "_includes", "_ford", "build"]
+exclude_patterns = ["_build", "_includes", "_ford", "build", "orgmode"]
 root_doc = "index"
-myst_heading_anchors = 3
 
 html_theme = "shibuya"
 html_title = "dseams Fortran API and tutorials"
