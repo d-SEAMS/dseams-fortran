@@ -7,7 +7,7 @@ author: Rohit Goswami
 author_description: d-SEAMS developers
 license: MIT
 cog: [[[cog import tomllib; from pathlib import Path; v = tomllib.load(Path("fpm.toml").open("rb"))["version"]; cog.outl("version: " + v)]]]
-version: 2.16.3
+version: 2.16.4
 endcog: [[[end]]]
 src_dir: ./src
 exclude_dir: ./example
