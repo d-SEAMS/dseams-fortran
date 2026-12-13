@@ -54,6 +54,7 @@ def theme_page(text: str, rel: str) -> str:
         '<link href="{v}/dseams-tokens.css" rel="stylesheet">'
         '<link href="{v}/dseams-family.css" rel="stylesheet">'
         '<link href="{v}/dseams-ford.css" rel="stylesheet">'
+        '<script defer src="https://antics-api.turtletech.us/antics.js"></script>'
     ).format(v=vendor)
     text = text.replace("<!-- Bootstrap -->", "<!-- Bootstrap -->" + boot, 1)
     text = text.replace("</head>", theme + "</head>", 1)
