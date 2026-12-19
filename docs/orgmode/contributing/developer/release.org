@@ -36,7 +36,8 @@ meson test -C build/meson --print-errorlogs
 To exercise PDB, GRO and CON in that test, configure seams-core with
 =-Dwith_chemfiles=enabled -Dwith_readcon=enabled= and export
 =DSEAMS_REQUIRE_READERS=1= before =fpm test=. Chemfiles needs CMake when
-it is vendored. readcon-core needs rustc 1.88 or newer. Leaving both on
+it is vendored. Building rgsafemath 0.9.0 requires Rust 1.89 or
+newer, which also meets the readcon-core requirement. Leaving both readers on
 =auto= is the build a user gets: a missing library stays missing and the
 readers test skips that format.
 

@@ -55,7 +55,16 @@ meson setup build/meson -Dseams_libdir="$PREFIX/lib"
 meson test -C build/meson --print-errorlogs
 #+end_src
 
-Fifteen tests: =fortran_capi=, =fortran_check=, =fortran_high=,
+The high-level tests run in separate processes. =fortran_high= uses the
+environment of the caller, =fortran_high_dot2= selects Dot2 and Neumaier,
+=fortran_high_ozaki= selects Ozaki-II and reproducible sums, and
+=fortran_high_repro= selects reproducible products and sums. Use
+=pkg-config --variable=rgsafemath_version seams= to check the library
+specified by =PKG_CONFIG_PATH=.
+
+The suite also runs =fortran_capi=, =fortran_check=,
+=fortran_hbond_lifetime=, =fortran_hbond_lifetime_demo=,
+=fortran_voronoi=, =fortran_voronoi_demo=,
 =fortran_readers=, =fortran_readers_tmpdir=,
 =fortran_readers_tmpdir_absent=, =fortran_readers_cwd=,
 =fortran_feature_query=, =fortran_thread_safety=,
