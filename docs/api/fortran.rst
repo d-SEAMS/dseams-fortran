@@ -19,6 +19,26 @@ The generated pages list every public symbol. They are
 The C API is the
 `d-SEAMS reference <https://docs.dseams.info/reference/api.html>`_.
 
+Arithmetic
+----------
+
+The loaded ``libseams`` selects the arithmetic. For the development engine,
+``pkg-config --variable=rgsafemath_version seams`` reports the backend
+version. An older package may omit the field. The bundled backend is
+rgsafemath 0.9.0.
+
+The defaults are ``fp64`` products and ``left`` sums. Set the environment
+before starting the program. For example, in the Fortran checkout, compare
+the high-level tests using separate processes.
+
+.. code:: bash
+
+    SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier fpm test --target high
+    SEAMS_PRODUCT=repro SEAMS_SUM=repro fpm test --target high
+
+The second command needs an engine with reproducible dot products and
+rgsafemath 0.7.0 or newer. Each successful run prints ``fortran high ok``.
+
 Readers
 -------
 
