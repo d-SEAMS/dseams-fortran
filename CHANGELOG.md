@@ -12,6 +12,13 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.18.8] - 2026-12-19
+
+### Changed
+
+- Pin `seams-core` v2.18.8 (pinning `rgsafemath` v0.8.0 and `linkcell` v0.8.7).
+
+
 ## [2.18.7] - 2026-12-19
 
 ### Changed
