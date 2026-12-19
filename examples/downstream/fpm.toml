@@ -17,6 +17,6 @@ dseams = { path = "../.." }
 # cog.outl(f'# dseams = {{ git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v{v}" }}')
 # cog.outl(f'# dseams = "{v}"')
 # ]]]
-# dseams = { git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.18.5" }
-# dseams = "2.18.5"
+# dseams = { git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.18.7" }
+# dseams = "2.18.7"
 # [[[end]]]

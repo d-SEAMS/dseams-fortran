@@ -41,7 +41,7 @@ cog.outl("```")
 ]]] -->
 ```toml
 [dependencies]
-dseams = { git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.18.5" }
+dseams = { git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.18.7" }
 ```
 <!-- [[[end]]] -->
 
