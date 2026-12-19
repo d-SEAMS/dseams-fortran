@@ -24,6 +24,14 @@ project(
 # compile a reader.
 seams_pc = dependency('seams', version: '>=' + meson.project_version(), required: false)
 if seams_pc.found()
+  math_version = seams_pc.get_variable(pkgconfig: 'rgsafemath_version', default_value: '')
+  math_option = get_option('with_rgsafemath')
+  if math_version == 'disabled' and math_option.enabled()
+    error('Build seams-core with -Dwith_rgsafemath=enabled or select a control build explicitly')
+  elif math_version not in ['', 'disabled'] and math_option.disabled()
+    error('The selected seams.pc reports an engine with rgsafemath')
+  endif
+  summary('rgsafemath in libseams', math_version == '' ? 'unknown (legacy seams.pc)' : math_version)
   seams_dep = seams_pc.partial_dependency(links: true, link_args: true)
 else
   seams_dep = meson.get_compiler('fortran').find_library(
@@ -110,6 +118,14 @@ if not meson.is_subproject()
   ozaki_env.set('SEAMS_PRODUCT', 'ozaki-ii')
   ozaki_env.set('SEAMS_SUM', 'repro')
   test('fortran_high_ozaki', high, args: [root], env: ozaki_env, timeout: 180)
+  foreach mode : ['dot2', 'repro']
+    math_env = environment()
+    math_env.set('OMP_NUM_THREADS', '1')
+    math_env.set('DSEAMS_ROOT', root)
+    math_env.set('SEAMS_PRODUCT', mode)
+    math_env.set('SEAMS_SUM', mode == 'dot2' ? 'neumaier' : 'repro')
+    test('fortran_high_' + mode, high, args: [root], env: math_env, timeout: 180)
+  endforeach
 
   hbond_lifetime = executable(
     'test_fortran_hbond_lifetime',
