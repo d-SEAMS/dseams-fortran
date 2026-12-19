@@ -75,6 +75,8 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: fpm test
         run: fpm test --compiler "${{ matrix.compiler }}"
+      - name: fpm test (Ozaki-II + repro)
+        run: SEAMS_PRODUCT=ozaki-ii SEAMS_SUM=repro fpm test --compiler "${{ matrix.compiler }}" --target high
       - name: fpm examples
         run: |
           fpm run --compiler "${{ matrix.compiler }}" --example cubic

@@ -104,6 +104,12 @@ if not meson.is_subproject()
     link_language: 'fortran',
   )
   test('fortran_high', high, args: [root], env: fortran_env, timeout: 180)
+  ozaki_env = environment()
+  ozaki_env.set('OMP_NUM_THREADS', '1')
+  ozaki_env.set('DSEAMS_ROOT', root)
+  ozaki_env.set('SEAMS_PRODUCT', 'ozaki-ii')
+  ozaki_env.set('SEAMS_SUM', 'repro')
+  test('fortran_high_ozaki', high, args: [root], env: ozaki_env, timeout: 180)
 
   hbond_lifetime = executable(
     'test_fortran_hbond_lifetime',
