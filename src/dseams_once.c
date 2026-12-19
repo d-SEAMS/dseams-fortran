@@ -52,13 +52,6 @@
 #  include <unistd.h>
 #endif
 
-#if defined(__has_include)
-#  if __has_include(<threads.h>) && !defined(__STDC_NO_THREADS__)
-#    include <threads.h>
-#    define DSEAMS_YIELD() thrd_yield()
-#  endif
-#endif
-
 #if !defined(DSEAMS_YIELD)
 #  if defined(_WIN32)
 #    include <windows.h>
@@ -87,7 +80,13 @@ int dseams_once_enter(void) {
 }
 
 void dseams_once_done(void) {
-  atomic_store_explicit(&readers_once_state, 2, memory_order_release);
+  /* Publish only from state 1. done() with no winner must not skip the probe. */
+  int expected = 1;
+  if (!atomic_compare_exchange_strong_explicit(
+          &readers_once_state, &expected, 2,
+          memory_order_release, memory_order_relaxed)) {
+    /* Already published, or enter() has not won. Leave the state alone. */
+  }
 }
 
 int dseams_once_state(void) {
@@ -109,10 +108,13 @@ int dseams_probe_mkdir(const char *path) {
 
 int dseams_probe_write(const char *path, const char *data, size_t len) {
 #if defined(_WIN32)
-  int fd = _open(path, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY,
+  int fd = _open(path, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY | _O_NOINHERIT,
                  _S_IREAD | _S_IWRITE);
 #else
   int flags = O_WRONLY | O_CREAT | O_EXCL;
+#  ifdef O_CLOEXEC
+  flags |= O_CLOEXEC;
+#  endif
 #  ifdef O_NOFOLLOW
   flags |= O_NOFOLLOW;
 #  endif
@@ -137,6 +139,11 @@ int dseams_probe_write(const char *path, const char *data, size_t len) {
       if (errno == EINTR) {
         continue;
       }
+      close(fd);
+      unlink(path);
+      return -1;
+    }
+    if (n == 0) {
       close(fd);
       unlink(path);
       return -1;

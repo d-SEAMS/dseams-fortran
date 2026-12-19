@@ -13,6 +13,7 @@ on:
       - fpm.toml
       - meson.build
       - CITATION.cff
+      - codemeta.json
       - docs/conf.py
       - ford.md
       - CHANGELOG.md
@@ -45,6 +46,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: codemeta version matches fpm.toml
+        run: |
+          python3 - <<'PY'
+          import json
+          import tomllib
+          from pathlib import Path
+          manifest = tomllib.loads(Path("fpm.toml").read_text())["version"]
+          meta = json.loads(Path("codemeta.json").read_text())["version"]
+          if meta != manifest:
+              raise SystemExit("codemeta.json version %s != fpm.toml %s" % (meta, manifest))
+          PY
       - name: cogapp and towncrier
         run: pipx install cogapp && pipx install towncrier
       # cocogitto's own build needs rustc >=1.88 (edition2024); take the
@@ -63,7 +75,7 @@ jobs:
           COG_SHA256: e03938ff2c4c86d71c00c0f3284dbbe95c5ca76fe34a51f33e945c23010d59bb
         run: |
           set -euo pipefail
-          curl -sSL -o cog.tar.gz \
+          curl -fsSL -o cog.tar.gz \
             "https://github.com/cocogitto/cocogitto/releases/download/${COG_VERSION}/${COG_ASSET}"
           echo "${COG_SHA256}  cog.tar.gz" | sha256sum -c -
           tar -xzf cog.tar.gz
@@ -100,4 +112,5 @@ jobs:
             patch) cog bump --dry-run --patch ;;
             minor) cog bump --dry-run --minor ;;
             major) cog bump --dry-run --major ;;
+            *) echo "unknown bump component" >&2; exit 1 ;;
           esac

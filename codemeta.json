@@ -3,7 +3,8 @@
   "@type": "SoftwareSourceCode",
   "name": "dseams-fortran",
   "description": "Fortran (fpm and Meson) bindings to the d-SEAMS molecular trajectory analysis engine: CHILL and CHILL+ ice classification, topological cages, primitive rings, Steinhardt order parameters, hydrogen-bond lifetimes, periodic Voronoi geometry, partial RDFs, coordination numbers, axial density profiles, and brine rejection analysis.",
-  "version": "2.16.3",
+  "version": "2.18.5",
+  "datePublished": "2026-12-17",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/d-SEAMS/dseams-fortran",
   "issueTracker": "https://github.com/d-SEAMS/dseams-fortran/issues",
@@ -12,6 +13,10 @@
     {
       "@type": "ComputerLanguage",
       "name": "Fortran"
+    },
+    {
+      "@type": "ComputerLanguage",
+      "name": "C"
     }
   ],
   "operatingSystem": [
@@ -48,6 +53,9 @@
       "@type": "Periodical",
       "name": "Journal of Chemical Information and Modeling"
     },
+    "pagination": "2169-2177",
+    "volumeNumber": "60",
+    "issueNumber": "4",
     "datePublished": "2020"
   }
 }

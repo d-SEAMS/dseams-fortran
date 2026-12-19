@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   # Use the annotated seams-core tag matching the package version.
@@ -157,6 +158,11 @@ jobs:
           grep -q 'read gro 1' meson-readers.log
 
   docs:
+    permissions:
+      contents: read
+      actions: write
+      pages: write
+      id-token: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,11 +189,11 @@ jobs:
           fail: true
           args: >-
             --no-progress
-            --max-retries 3
-            --retry-wait-time 5
+            --max-retries 6
+            --retry-wait-time 10
             --timeout 30
             --max-concurrency 4
-            --accept 200,206,429
+            --accept 200,206
             --remap "^https://doi[.]org/10[.] https://doi.org/api/handles/10."
             --extensions md,html
             --exclude '^https://fortran\.dseams\.info/'
@@ -205,6 +211,7 @@ jobs:
     needs: [test, docs]
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -239,11 +246,11 @@ jobs:
           fail: true
           args: >-
             --no-progress
-            --max-retries 3
-            --retry-wait-time 5
+            --max-retries 8
+            --retry-wait-time 15
             --timeout 30
             --max-concurrency 8
-            --accept 200,202,206,429
+            --accept 200,202,206
             --remap "https://github.com/d-SEAMS/dseams-fortran/(blob|tree)/main file://${{ github.workspace }}"
             --exclude '^https://doi\.org/'
             --files-from pages.txt
