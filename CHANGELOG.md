@@ -12,6 +12,15 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.19.0] - 2026-12-19
+
+### Changed
+
+- Meson reports the rgsafemath version supplied by libseams and checks
+  the selected backend when seams.pc declares it. The high-level examples
+  also exercise Dot2 and reproducible products.
+
+
 ## [2.18.8] - 2026-12-19
 
 ### Changed
