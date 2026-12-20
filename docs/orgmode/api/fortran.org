@@ -133,7 +133,10 @@ cubic 8 of 8
 * Cubic ice
 
 =example/cubic.f90= (=fpm run --example cubic=) is the 64-atom cell,
-one thread. The first line reports the installed libseams version.
+one thread. The first line comes from =version_text()= and identifies
+the libseams loaded by the program. For the 2.19.1 engine, expect
+=version 2.19.1=. Check this line together with the backend version
+from the same installation when comparing arithmetic settings.
 
 #+begin_src text
 version X.Y.Z
