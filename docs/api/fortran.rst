@@ -22,10 +22,9 @@ The C API is the
 Arithmetic
 ----------
 
-The loaded ``libseams`` selects the arithmetic. For the development engine,
-``pkg-config --variable=rgsafemath_version seams`` reports the backend
-version. An older package may omit the field. The bundled backend is
-rgsafemath 0.9.0.
+The loaded ``libseams`` selects the arithmetic and always has rgsafemath.
+``pkg-config --variable=rgsafemath_version seams`` reports its version. The
+engine sources bundle 0.9.0.
 
 The defaults are ``fp64`` products and ``left`` sums. Set the environment
 before starting the program. For example, in the Fortran checkout, compare
@@ -36,8 +35,7 @@ the high-level tests using separate processes.
     SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier fpm test --target high
     SEAMS_PRODUCT=repro SEAMS_SUM=repro fpm test --target high
 
-The second command needs an engine with reproducible dot products and
-rgsafemath 0.7.0 or newer. Each successful run prints ``fortran high ok``.
+Each successful run prints ``fortran high ok``.
 
 Readers
 -------
@@ -157,9 +155,9 @@ Cubic ice
 
 ``example/cubic.f90`` (``fpm run --example cubic``) is the 64-atom cell,
 one thread. The first line comes from ``version_text()`` and identifies
-the libseams loaded by the program. For the 2.19.1 engine, expect
-``version 2.19.1``. Check this line together with the backend version
-from the same installation when comparing arithmetic settings.
+the libseams loaded by the program. Check this line together with the
+rgsafemath version from the same installation when comparing arithmetic
+settings.
 
 .. code:: text
 

@@ -1,4 +1,4 @@
 option('with_rgsafemath', type: 'feature', value: 'enabled',
-  description: 'Require rgsafemath in the selected seams.pc, or request a control build')
+  description: 'Deprecated: every engine has rgsafemath; disabled is an error')
 option('seams_libdir', type: 'array', value: [],
   description: 'Absolute directories holding libseams and libseams_lang, searched when pkg-config does not find them')
