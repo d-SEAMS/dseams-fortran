@@ -29,9 +29,9 @@ meson install -C build
 That installs `libseams.so` and `seams.pc` under `$PREFIX/lib`.
 
 For the development build, use the engine revision in the CI workflow.
-It links rgsafemath by default. Building the bundled backend needs Cargo
-and Rust 1.89 or newer. With `seams.pc` on `PKG_CONFIG_PATH`, check the
-selected version with `pkg-config --variable=rgsafemath_version seams`.
+Every engine links rgsafemath. Building the bundled copy needs Cargo and
+Rust 1.89 or newer. With `seams.pc` on `PKG_CONFIG_PATH`, check the
+linked version with `pkg-config --variable=rgsafemath_version seams`.
 Use `SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier` before launching a program
 to select compensated dot products and sums.
 

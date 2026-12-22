@@ -17,6 +17,11 @@ project(
   default_options: ['warning_level=1'],
 )
 
+# Every engine links rgsafemath, so this option has nothing left to choose.
+if get_option('with_rgsafemath').disabled()
+  error('with_rgsafemath=disabled is no longer supported: every engine has rgsafemath')
+endif
+
 # The Fortran sources only link libseams. C include paths in seams.pc are
 # dropped, and so are any SEAMS_HAS_* macros. Nothing in this package
 # reads them. has_chemfiles and has_readcon ask the loaded library.
@@ -24,14 +29,7 @@ project(
 # compile a reader.
 seams_pc = dependency('seams', version: '>=' + meson.project_version(), required: false)
 if seams_pc.found()
-  math_version = seams_pc.get_variable(pkgconfig: 'rgsafemath_version', default_value: '')
-  math_option = get_option('with_rgsafemath')
-  if math_version == 'disabled' and math_option.enabled()
-    error('Build seams-core with -Dwith_rgsafemath=enabled or select a control build explicitly')
-  elif math_version not in ['', 'disabled'] and math_option.disabled()
-    error('The selected seams.pc reports an engine with rgsafemath')
-  endif
-  summary('rgsafemath in libseams', math_version == '' ? 'unknown (legacy seams.pc)' : math_version)
+  summary('rgsafemath in libseams', seams_pc.get_variable(pkgconfig: 'rgsafemath_version'))
   seams_dep = seams_pc.partial_dependency(links: true, link_args: true)
 else
   seams_dep = meson.get_compiler('fortran').find_library(
