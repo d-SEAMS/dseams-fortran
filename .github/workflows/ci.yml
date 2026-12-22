@@ -53,7 +53,9 @@ jobs:
           sudo apt-get install -y g++ gfortran flang-19 ninja-build pkg-config libeigen3-dev libgomp1
           # 24.04 has no libflexiblas-dev; the seams-core script builds it.
           sudo sh _seams-core/scripts/install_flexiblas.sh
-          pipx install meson
+          # Meson 1.13.0 and 1.13.1 try a Fortran compiler with Clang's
+          # -Werror= options, which flang-new-19 refuses.
+          pipx install 'meson<1.13'
           pipx install fpm
       - name: Build and install libseams
         working-directory: _seams-core
