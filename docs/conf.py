@@ -14,8 +14,8 @@ project = "dseams"
 author = "d-SEAMS developers"
 copyright = "2018, d-SEAMS developers"
 # [[[cog import tomllib; from pathlib import Path; v = tomllib.load(Path("fpm.toml").open("rb"))["version"]; cog.outl(f'version = "{v}"'); cog.outl(f'release = "{v}"')]]]
-version = "2.20.0"
-release = "2.20.0"
+version = "2.20.1"
+release = "2.20.1"
 # [[[end]]]
 
 extensions = ["sphinxcontrib.bibtex"]

@@ -12,6 +12,16 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.20.1] - 2026-12-23
+
+### Changed
+
+- The package is tested with seams-core 2.20.1, which takes linkcell 0.8.8. No
+  result changes. The
+  [engine changelog](https://github.com/d-SEAMS/seams-core/blob/v2.20.1/CHANGELOG.md)
+  lists what is new.
+
+
 ## [2.20.0] - 2026-12-22
 
 ### Changed
