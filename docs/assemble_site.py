@@ -54,7 +54,6 @@ def theme_page(text: str, rel: str) -> str:
         '<link href="{v}/dseams-tokens.css" rel="stylesheet">'
         '<link href="{v}/dseams-family.css" rel="stylesheet">'
         '<link href="{v}/dseams-ford.css" rel="stylesheet">'
-        '<script defer src="https://antics-api.turtletech.us/antics.js"></script>'
     ).format(v=vendor)
     text = text.replace("<!-- Bootstrap -->", "<!-- Bootstrap -->" + boot, 1)
     text = text.replace("</head>", theme + "</head>", 1)
@@ -63,6 +62,15 @@ def theme_page(text: str, rel: str) -> str:
     family = (VENDOR / "family.html").read_text(encoding="utf-8")
     text = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + "\n" + family, text, count=1)
     return text
+
+
+def reader_fragment(index, name):
+    """Reuse the manual's rendered links without a second template engine."""
+    start = f"<!-- reader-{name}-start -->"
+    end = f"<!-- reader-{name}-end -->"
+    if index.count(start) != 1 or index.count(end) != 1:
+        raise ValueError(f"missing or duplicate {name} in the manual")
+    return index.split(start, 1)[1].split(end, 1)[0]
 
 
 def main() -> int:
@@ -77,6 +85,11 @@ def main() -> int:
     if not (ford / "index.html").is_file():
         print("not a FORD build: {}".format(ford), file=sys.stderr)
         return 2
+    index = (html / "index.html").read_text(encoding="utf-8")
+    head = reader_fragment(index, "head")
+    controls = reader_fragment(index, "controls")
+    if controls.count('src="_static/badges/') != 4:
+        raise ValueError("expected four badge images at the site root")
     dest = html / "api" / "generated"
     if dest.exists():
         shutil.rmtree(dest)
@@ -95,7 +108,14 @@ def main() -> int:
         if DEAD_FRAGMENT.search(text):
             text = DEAD_FRAGMENT.sub("#proc-", text)
             print("procedure anchors in {}".format(page.relative_to(html)))
-        page.write_text(theme_page(text, rel), encoding="utf-8")
+        badges = Path(os.path.relpath(html / "_static/badges", page.parent)).as_posix()
+        footer = controls.replace('src="_static/badges/', f'src="{badges}/')
+        if "</head>" not in text or "</body>" not in text:
+            raise ValueError(f"unexpected FORD structure in {page}")
+        text = theme_page(text, rel)
+        text = text.replace("</head>", head + "</head>", 1)
+        text = text.replace("</body>", footer + "</body>", 1)
+        page.write_text(text, encoding="utf-8")
     enhance(html)
     print("copied {} -> {}".format(ford, dest))
     return 0
