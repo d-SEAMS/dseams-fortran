@@ -141,6 +141,14 @@ if not meson.is_subproject()
   )
   test('fortran_voronoi', voronoi, args: [root], env: fortran_env, timeout: 180)
 
+  soap = executable(
+    'test_fortran_soap',
+    files('test/test_soap.f90'),
+    dependencies: dseams_fortran_dep,
+    link_language: 'fortran',
+  )
+  test('fortran_soap', soap, env: fortran_env, timeout: 180)
+
   voronoi_demo = executable(
     'fortran_voronoi_demo',
     files('example/voronoi_geometry.f90'),

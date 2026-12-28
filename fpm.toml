@@ -55,6 +55,11 @@ name = "voronoi"
 source-dir = "test"
 main = "test_voronoi.f90"
 
+[[test]]
+name = "soap"
+source-dir = "test"
+main = "test_soap.f90"
+
 # The language-front task program. It binds libseams_lang directly.
 [[test]]
 name = "lang_tasks"

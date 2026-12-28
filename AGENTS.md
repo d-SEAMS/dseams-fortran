@@ -29,7 +29,7 @@ language-front ABI (`libseams_lang`) live in
 | `src/seams_support.f90` | Reference-counted handle box; not public API |
 | `src/seams.f90`, `src/seams_methods.f90` | `seams`, the derived-type API, and its submodule |
 | `seams.f90` | Includes every `src/` file in order, for a one-file build. fpm and meson must not compile it with `src/` |
-| `test/` | `check_dseams.f90`, `test_capi.f90`, `test_high.f90`, `lang_tasks.f90`, `test_readers.f90`, `test_feature_query.f90`, `test_thread_safety.f90`, `test_no_lock_symlink.f90` |
+| `test/` | `check_dseams.f90`, `test_capi.f90`, `test_high.f90`, `test_hbond_lifetime.f90`, `test_voronoi.f90`, `test_soap.f90`, `lang_tasks.f90`, `test_readers.f90`, `test_feature_query.f90`, `test_thread_safety.f90`, `test_no_lock_symlink.f90` |
 | `example/` | `cubic.f90` and `minimal.f90`, run as fpm examples and meson tests |
 | `examples/downstream/` | A separate fpm project with a path dependency on this one |
 | `input/` | Trajectories the tests read, copied from seams-core |
@@ -113,7 +113,7 @@ with a post-join call.
 name and at a probe path via `symlink(2)`, runs `dseams_probe_write`
 and the real probe, and checks the victim file is untouched, printing
 `fortran no lock symlink ok`.
-Meson runs fifteen tests, including the one-file build of `seams.f90`,
+The Meson suite also has the one-file build of `seams.f90`,
 a `fortran_doc_build` check that compiles and links the documented
 commands from `README.md` and `docs/user-guide/howto/build.rst`, and
 three isolated `readers` runs that vary `TMPDIR`, `TEMP` and `TMP`.
