@@ -24,7 +24,8 @@ program test_seams
   integer(c_int) :: perfect(7), imperfect(7), sheet(7), kinds(64), fp_counts(13), atoms(12)
   real(c_double), target :: qr(64), qbar(64), rr(64), gg(64), zz(64), rho(64)
   real(c_double), target :: volume, cn, percolation
-  integer(c_size_t) :: n_out, n_cages, n_atoms_sig
+  real(c_double), target :: spectra(6, n)
+  integer(c_size_t) :: n_out, n_cages, n_atoms_sig, width
   type(c_ptr) :: cages, knn, fp
 
   fcc = reshape([0d0, 0d0, 0d0, 0.5d0, 0.5d0, 0d0, 0.5d0, 0d0, 0.5d0, 0d0, 0.5d0, 0.5d0], [3, 4])
@@ -60,6 +61,15 @@ program test_seams
   box9 = [0d0, 0d0, 0d0, length, length, length, 0d0, 0d0, 0d0]
   code = seams_system_set_frame(sys, xyz, n, box9, c_null_ptr, c_null_ptr)
   if (code /= SEAMS_OK) stop 15
+  code = seams_soap_spectrum(sys, 2, 1, 3.0d0, 0.5d0, c_null_ptr, 0_c_size_t, c_null_ptr, &
+                             0_c_size_t, width)
+  if (code /= SEAMS_OK .or. width /= 6) stop 66
+  code = seams_soap_spectrum(sys, 2, 1, 3.0d0, 0.5d0, c_loc(spectra), 6_c_size_t * n - 1, &
+                             c_null_ptr, 0_c_size_t, width)
+  if (code /= SEAMS_ERR_RANGE) stop 67
+  code = seams_soap_spectrum(sys, 2, 1, 3.0d0, 0.5d0, c_loc(spectra), 6_c_size_t * n, &
+                             c_null_ptr, 0_c_size_t, width)
+  if (code /= SEAMS_OK .or. any(abs(spectra - spread(spectra(:, 1), 2, n)) > 1d-9)) stop 68
   code = seams_chill_plus(sys, 3.5d0, 0, SEAMS_GRAPH_CUTOFF, SEAMS_CHILL_PUBLISHED, labels, counts)
   if (code /= SEAMS_OK) stop 5
   cubic = 0

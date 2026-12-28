@@ -7,6 +7,7 @@ submodule (seams) seams_methods
     seams_set_num_threads, seams_get_num_threads, seams_system_create, &
     seams_system_set_ortho, seams_system_set_frame, seams_system_read, seams_system_count, &
     seams_chill, seams_chill_plus, seams_q4q6, seams_ql, seams_steinhardt, seams_q6bar, &
+    seams_soap_spectrum, &
     seams_neighbours_build, seams_neighbours_knn, seams_neighbours_count, seams_neighbours_copy, &
     seams_rings_find, seams_rings_count, seams_rings_histogram, seams_rings_fraction, &
     seams_rings_labels, seams_rings_vertices, c_seams_cages => seams_cages, seams_cages_counts, seams_cages_labels, &
@@ -487,6 +488,52 @@ contains
     if (present(n_ice)) n_ice = int(ice_b, seams_int)
     call check_status(code, raw, stat, errmsg)
   end procedure frame_q6bar
+
+  module procedure frame_soap
+    type(c_ptr) :: raw, slopes_ptr
+    integer(c_int) :: code, radial, degree
+    integer(c_size_t) :: width, atoms, n_slopes
+    integer :: alloc_status
+    real(c_double) :: reach, gauss
+    real(seams_real), allocatable, target :: rows(:, :), slopes(:, :, :, :)
+    real(seams_real), target :: unused
+    raw = open_raw(self%box, stat, errmsg, "frame")
+    if (.not. c_associated(raw)) return
+    radial = opt_int(n_max, 4_seams_int)
+    degree = opt_int(l_max, 4_seams_int)
+    reach = opt_real(cutoff, 3.5_seams_real)
+    gauss = opt_real(sigma, 0.5_seams_real)
+    ! Without an array for the values the call returns only the width. A
+    ! library that has no derivatives refuses the pointer for them.
+    slopes_ptr = c_null_ptr
+    if (present(jacobian)) slopes_ptr = c_loc(unused)
+    code = seams_soap_spectrum(raw, radial, degree, reach, gauss, c_null_ptr, 0_c_size_t, &
+      slopes_ptr, 0_c_size_t, width)
+    if (code /= SEAMS_OK) then
+      call check_status(code, raw, stat, errmsg)
+      return
+    end if
+    atoms = int(seams_system_count(raw), c_size_t)
+    allocate(rows(width, atoms), stat=alloc_status)
+    if (present(jacobian) .and. alloc_status == 0) &
+      allocate(slopes(3, atoms, width, atoms), stat=alloc_status)
+    if (alloc_status /= 0) then
+      call check_status(SEAMS_ERR_NOMEM, raw, stat, errmsg, "could not allocate SOAP spectra")
+      return
+    end if
+    n_slopes = 0_c_size_t
+    if (present(jacobian)) then
+      slopes_ptr = c_loc(slopes)
+      n_slopes = size(slopes, kind=c_size_t)
+    end if
+    code = seams_soap_spectrum(raw, radial, degree, reach, gauss, c_loc(rows), &
+      size(rows, kind=c_size_t), slopes_ptr, n_slopes, width)
+    if (code == SEAMS_OK) then
+      call move_alloc(rows, values)
+      if (present(jacobian)) call move_alloc(slopes, jacobian)
+    end if
+    call check_status(code, raw, stat, errmsg)
+  end procedure frame_soap
 
   module procedure frame_neighbours
     type(c_ptr) :: raw, out

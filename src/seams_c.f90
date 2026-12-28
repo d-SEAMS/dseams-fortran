@@ -669,6 +669,20 @@ module seams_c
       integer(c_int) :: seams_q6bar
     end function
 
+    !> SOAP power spectrum of every atom. With a null `values` the call returns
+    !! only `dim_out`, the entries of one atom. `jacobian` needs a libseams built
+    !! with rgdesc and is null otherwise.
+    function seams_soap_spectrum(sys, n_max, l_max, cutoff, sigma, values, values_cap, &
+        jacobian, jacobian_cap, dim_out) bind(C, name="seams_soap_spectrum")
+      import :: c_ptr, c_double, c_int, c_size_t
+      type(c_ptr), value :: sys, values, jacobian
+      integer(c_int), value :: n_max, l_max
+      real(c_double), value :: cutoff, sigma
+      integer(c_size_t), value :: values_cap, jacobian_cap
+      integer(c_size_t), intent(out) :: dim_out
+      integer(c_int) :: seams_soap_spectrum
+    end function
+
     !> Size and symmetry of each ring. Either pointer may be c_null_ptr, not both.
     function seams_rings_labels(rings, sizes, symmetry) bind(C, name="seams_rings_labels")
       import :: c_ptr, c_int

@@ -81,6 +81,41 @@ Cage codes are =SEAMS_CAGE_WATER= (0), =SEAMS_CAGE_HEX= (1),
 =frame%cages= then =counts= returns hexagonal, double-diamond, water,
 both, in that order.
 
+* SOAP power spectra
+
+=frame%soap(values, jacobian, n_max, l_max, cutoff, sigma, stat, errmsg)=
+computes the SOAP power spectrum of every atom and allocates =values=.
+Only =values= is required; every other argument is optional.
+By default, =n_max= is 4 (at least 1), =l_max= is 4 (at least 0),
+=cutoff= is 3.5 angstroms and =sigma= is 0.5 angstroms. The spectra
+use every atom of the frame; there is no type filter.
+
+#+begin_src fortran
+real(seams_real), allocatable :: values(:, :)
+call frame%soap(values, n_max=6, l_max=4, cutoff=4.5_seams_real, &
+  sigma=0.4_seams_real)
+#+end_src
+
+=values(:, i)= holds the entries of atom =i=, and =size(values, 1)= is
+the number of entries of one atom. With the built-in backend, the
+example above gives 105 (21 pairs of 6 radial functions and 5 degrees).
+
+=libseams= selects one of two backends when it is built. The built-in
+backend has =n_max= radial functions for all atom types together, with
+=n_max * (n_max + 1) / 2 * (l_max + 1)= entries per atom (50 with the
+defaults), and needs a periodic cell. The rgdesc backend has =n_max=
+radial functions for each of the =T= atom types of the frame, with
+=n_max * T * (n_max * T + 1) / 2 * (l_max + 1)= entries per atom. Both
+backends order entries as =(k, k', l)= with ~k <= k'~ and =l= fastest.
+Their spectra do not compare; the radial functions of both are in the
+[[https://docs.dseams.info/reference/api.html][d-SEAMS reference]].
+
+When =jacobian= is present, the call also allocates
+=jacobian(3, natoms, size(values, 1), natoms)=. =jacobian(k, j, p, i)=
+is the derivative of =values(p, i)= by coordinate =k= of atom =j=, per
+angstrom. Only a =libseams= with the rgdesc backend has the derivatives;
+any other returns =SEAMS_ERR_ARG= and leaves both arrays unallocated.
+
 * Ownership
 
 A handle is a derived type with a final procedure. Assignment shares

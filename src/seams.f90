@@ -89,6 +89,7 @@ module seams
     procedure, public :: ql => frame_ql
     procedure, public :: steinhardt => frame_steinhardt
     procedure, public :: q6bar => frame_q6bar
+    procedure, public :: soap => frame_soap
     procedure, public :: neighbours => frame_neighbours
     procedure, public :: knn => frame_knn
     procedure, public :: rings => frame_rings
@@ -449,6 +450,21 @@ module seams
       integer(seams_int), intent(out), optional :: n_ice
       real(seams_real), intent(in), optional :: cutoff, ice_cut
       integer(seams_int), intent(in), optional :: typ
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> SOAP power spectra. `values(:, i)` belongs to atom `i`. `n_max` radial
+    !! functions and `l_max` default to 4, `cutoff` to 3.5 and `sigma`, the width of
+    !! the Gaussians, to 0.5 angstroms. `jacobian(k, j, p, i)` is the derivative of
+    !! `values(p, i)` by coordinate `k` of atom `j`. It needs a libseams built with
+    !! rgdesc. Any other refuses it with `SEAMS_ERR_ARG`.
+    module subroutine frame_soap(self, values, jacobian, n_max, l_max, cutoff, sigma, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      real(seams_real), allocatable, intent(out) :: values(:, :)
+      real(seams_real), allocatable, intent(out), optional :: jacobian(:, :, :, :)
+      integer(seams_int), intent(in), optional :: n_max, l_max
+      real(seams_real), intent(in), optional :: cutoff, sigma
       integer(seams_int), intent(out), optional :: stat
       character(len=:), allocatable, intent(out), optional :: errmsg
     end subroutine
