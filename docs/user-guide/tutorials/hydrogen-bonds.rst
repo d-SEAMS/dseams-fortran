@@ -71,9 +71,9 @@ Measure persistence
 
 The native lifetime accumulator takes one pair of ID arrays per saved
 frame. Push empty arrays when no bonds exist; omitting that frame
-would change the time axis. The time interval ``dt`` is the interval
-between saved frames, not the integration step, and the maximum lag
-is expressed in saved frames. Repeated copies of the same donor–
+would change the time axis. The time interval ``dt`` gives the spacing
+between saved frames (as opposed to the integration step), and the maximum lag
+is measured in saved frames. Repeated copies of the same donor-
 acceptor pair in a frame count only once.
 
 This demonstration adds one pair, removes it, then adds it again.

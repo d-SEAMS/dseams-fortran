@@ -38,10 +38,10 @@ name) and a probe candidate path next to a victim file with known
 content via POSIX =symlink(2)=, checks that =dseams_probe_write=
 refuses the symlink, runs =has_chemfiles= and =has_readcon=, and
 checks the victim is unchanged, printing =fortran no lock symlink ok=
-only when that check actually ran. Without a writable probe directory
+only after that check runs. Without a writable probe directory
 or without =symlink(2)= support, the check cannot run at all; outside
 =CI= that is a skip (=STOP 77=, the GNU/automake convention meson's
-test harness already reports as SKIP, not a pass) and under =CI= it is
+test harness already reports as SKIP rather than PASS) and under =CI= it is
 a hard failure, since the CI image is expected to have both. See
 =docs/orgmode/contributing/developer/faq.org=.
 
@@ -57,7 +57,7 @@ meson setup build/meson -Dseams_libdir="$PREFIX/lib"
 meson test -C build/meson --print-errorlogs
 #+end_src
 
-The high-level tests run in separate processes. =fortran_high= uses the
+The wrapper tests run in separate processes. =fortran_high= uses the
 environment of the caller, =fortran_high_dot2= selects Dot2 and Neumaier,
 =fortran_high_ozaki= selects Ozaki-II and reproducible sums, and
 =fortran_high_repro= selects reproducible products and sums. Use

@@ -24,7 +24,7 @@ engine sources bundle 0.9.0.
 
 The defaults are =fp64= products and =left= sums. Set the environment
 before starting the program. For example, in the Fortran checkout, compare
-the high-level tests using separate processes.
+the wrapper tests using separate processes.
 
 #+begin_src bash
 SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier fpm test --target high
@@ -42,11 +42,11 @@ other chemfiles formats. Both ask the loaded engine the first time
 either is called, behind an in-process once-guard (a C11
 =<stdatomic.h>= compare-and-swap, =src/dseams_once.c=; no lock file, no
 OS mutex, nothing a shared =/tmp= exposes to another user), and cache
-the answer; concurrent calls from different threads never race,
-because every caller but the one that runs the probe blocks until it
+the answer; concurrent calls from different threads never race:
+every caller besides the probe runner blocks until the probe
 finishes. =probe_directory(dir)= reports the directory those two calls
-write into, or an empty =dir= when no candidate can be written; it is a
-subroutine with an =intent(out)= argument, not a function, for the
+write into, or an empty =dir= when no candidate is writable; it uses a
+subroutine with an =intent(out)= argument rather than a function for the
 same reason given on =temp_directory= in =src/seams_methods.f90=. A
 program that branches on the queries runs against a libseams built
 without those libraries and against one built with them.
@@ -202,7 +202,7 @@ q6bar_ice 64  0.62853936
 double-diamond. =site0= is 8, water oxygen (=SEAMS_SITE_WATER_O= in
 =seams.h=). =symmetry0= is 1, ice Ic. =q6bar_ice=
 counts atoms above 0.36. The cell has no hydrogens, so =hbonds= is 0.
-=signature512= is 0 because this cell is not a clathrate.
+=signature512= is 0 for this non-clathrate cell.
 
 * GenIce sI
 

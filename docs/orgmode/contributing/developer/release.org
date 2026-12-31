@@ -66,7 +66,7 @@ towncrier build --draft --version X.Y.Z
 ** Commit check
 
 Commits since the previous tag use Conventional Commits.
-=cog check= ignores merge commits. There is no =--from= flag; pass the
+=cog check= ignores merge commits. Cocogitto has no =--from= flag; pass the
 range:
 
 #+begin_src bash
@@ -134,7 +134,7 @@ seams-core tag rather than inventing a version the engine does not have.
 
 A fix that cannot wait for the next seams-core tag still uses the next
 patch version only when seams-core has tagged it. Change the pin first,
-then follow the steps above. There is no second version sequence.
+then follow the steps above. No second version sequence exists.
 
 ** Local checks before bump
 
@@ -155,7 +155,7 @@ sphinx-build -W -b html docs build/html
 
 ** Publishing
 
-This is the part a dry run does not do.
+A dry run stops before these steps.
 
 1. Push the version commit and the tag: =git push origin main= and
    =git push origin vX.Y.Z=.

@@ -44,10 +44,10 @@ The fix is not a lock around the old pair either. =fpm.toml= has no
 manifest field that forces =-fopenmp= on every build of this package;
 only the fpm CLI's =--flag= or the =FPM_FFLAGS= environment variable
 can add it, and neither is part of a plain =fpm build= or =fpm test=.
-An =!$omp critical= section would silently compile down to a no-op
+An =!$omp critical= section would compile down to a no-op
 comment block on that plain build, so a caller who never set those
-would still race, with no sign anything had been "protected". That is
-a silent fallback, which this project does not ship.
+would still race, with no sign anything had been "protected". This
+project rejects unannounced fallbacks.
 
 ** Why a C11 once-guard, and not pthread_once or a lock file?
 
@@ -58,7 +58,7 @@ The first used =pthread_once=: the POSIX primitive built for exactly
 this, running an init routine exactly once no matter how many threads
 call it concurrently, and blocking every caller, including the ones
 that lose the race to run it, until that one run returns. Its
-once-control needs no runtime setup, which matters because setting one
+once-control needs no runtime setup, since setting one
 up would just move the race: a Fortran =integer(c_int), save, target=
 initialised to 0 is a compile-time constant, and on the glibc this
 project's CI links against, an all-zero =pthread_once_t= is byte for
@@ -67,7 +67,7 @@ glibc, checked against its own =<pthread.h>=, not a POSIX guarantee for
 every platform, and false on macOS on purpose: Darwin's
 =PTHREAD_ONCE_INIT=, like its mutex and rwlock initializers, is a
 non-zero signature word, specifically so that a zero-initialised,
-never-set-up instance is invalid rather than silently working.
+never-set-up instance is invalid rather than passing unchecked.
 
 The second revision serialised the probe behind an exclusive
 =flock(2)= on a file from a live =creat(2)= call instead, reasoning
@@ -101,7 +101,7 @@ processes coordinating through a shared file, the one thing a
 cross-process primitive like =flock= is for, were ever part of the
 problem.
 
-What this package ships instead, in =src/dseams_once.c=, is a C-owned
+Instead, this package provides in =src/dseams_once.c= a C-owned
 static =<stdatomic.h>= =atomic_int= (accessed only through
 =dseams_once_enter=, =dseams_once_done= and =dseams_once_state=, never
 aliased as a plain Fortran integer) shared by both =has_chemfiles= and
@@ -111,8 +111,8 @@ on an atomic load until it sees 2. Each spin iteration yields the CPU first
 (=thrd_yield= from C11 =<threads.h>= where =__has_include= finds it,
 =sched_yield= or =SwitchToThread= otherwise), so a loser thread does
 not hold a core at full load for however long the one winner's probe
-takes; it is a scheduler hint on the calling thread, not a lock on
-anything, and plants no file. =<stdatomic.h>= is a compiler feature,
+takes; it acts as a scheduler hint on the calling thread rather than a lock,
+and plants no file. =<stdatomic.h>= is a compiler feature,
 not an OS primitive, so there is no vendor-chosen static initializer
 to get wrong (contrast =PTHREAD_ONCE_INIT= above) and no OS header
 to link against on a target that lacks one (contrast =flock=, a BSD
@@ -143,8 +143,8 @@ every thread agrees with a post-join call.
 =c_to_f= and =copy_key= in =src/seams_support.f90=, each take an
 allocatable =intent(out)= argument and return nothing, rather than
 returning a =character(len=:), allocatable= function result the way
-they read most naturally. That shape is deliberate, not a style
-choice: on this project's own CI compiler, gfortran 13.3.0, a
+they read most naturally. That signature avoids a compiler bug rather
+than reflecting style: on this project's own CI compiler, gfortran 13.3.0, a
 =character(len=:), allocatable= FUNCTION result is not safe to return
 to a caller that is running concurrently, on another thread, with any
 other call anywhere in the process that also returns such a result.
@@ -168,21 +168,21 @@ buffer workaround for the probe's own lock-directory resolution
 (=lock_env_dir=/=try_lock_in=) is gone rather than kept: once the
 underlying helpers are subroutines with allocatable arguments instead
 of functions with allocatable results, they do not need a fixed-size
-buffer to avoid the defect, because the subroutine shape already does
-that, and they no longer need a filesystem lock to avoid it either, by
+buffer to avoid the defect (the subroutine shape already prevents it),
+and they no longer need a filesystem lock to avoid it either, by
 the C11 once-guard explained above. =probe_directory= is public API
 that calls straight into =temp_directory= with no once-guard of its
 own (unlike =has_chemfiles=/=has_readcon=, since it has to report a
-fresh answer on every call, not a cached one), so it is a subroutine
-with an allocatable =intent(out)= argument for the same reason, not a
+fresh answer on every call rather than a cached one), so it also uses a
+subroutine with an allocatable =intent(out)= argument instead of a
 function: see =src/seams.f90=.
 
 ** Why is the readers test allowed to skip?
 
 A checkout tested against the CI libseams that passes
 =-Dwith_chemfiles=disabled= cannot read PDB or GRO. Failing that test
-there would force every job to vendor chemfiles. The skip is the
-feature query and nothing else. The readers job builds libseams with
+there would force every job to vendor chemfiles. Only the feature query
+triggers a skip. The readers job builds libseams with
 both libraries and sets =DSEAMS_REQUIRE_READERS=1=, so the same test
 fails if it would have skipped.
 
@@ -197,8 +197,8 @@ still builds here, with LAMMPS dump and XYZ.
 
 ** Why are towncrier and cocogitto both here?
 
-Towncrier owns =CHANGELOG.md=. Fragments live in =changelog.d/= and
-=towncrier.toml= points at that directory. Cocogitto owns the version
+Towncrier maintains =CHANGELOG.md=. Fragments live in =changelog.d/= and
+=towncrier.toml= points at that directory. Cocogitto creates the version
 commit and the =vX.Y.Z= tag. =cog.toml= sets =disable_changelog = true=
 so the two tools do not write the same file. =pre_bump_hooks= run
 =python3 -m cogapp -I ci/version -r @ci/version/files.txt= and then
@@ -209,9 +209,9 @@ so the two tools do not write the same file. =pre_bump_hooks= run
 =version= in =fpm.toml=. =python3 -m cogapp= rewrites the copies listed
 in =ci/version/files.txt= (=meson.build=, =CITATION.cff=,
 =docs/conf.py=, =towncrier.toml=, =ford.md=) by reading that line.
-There is no helper script under =ci/version/=. Use =python3 -m cogapp=,
+No helper script sits under =ci/version/=. Use =python3 -m cogapp=,
 not the =cog= binary: that binary is cocogitto. =cog bump --version=
-is given the same string. Prose that names the current tag (the
+is given the same string. Prose listing the current tag (the
 README, the manual, =packaging/fpm/registry.toml=,
 =examples/downstream/fpm.toml=) is updated in the release commit
 itself. The registry file keeps every older tag, so cogapp does not

@@ -39,13 +39,13 @@ The ``site_offsets`` delimit faces and ``face_offsets`` delimit vertices,
 both using zero-based offsets. The ``neighbours`` are one-based frame
 indices. Columns in ``shifts`` are lattice translations and columns in
 ``vertex_offsets`` are Cartesian displacements in angstrom from the
-generator, not absolute coordinates.
+generator rather than absolute coordinates.
 
 For another trajectory, load the sites and their periodic cell then
 call ``frame%voronoi(cells)``. The initial search radius is estimated
 from site density; specifying ``seed_radius`` changes only the start of
 the certified search. Include framework sites before tessellating if
 they should bound the water cells, then select the water rows.
-The inverse cell volume is a local packing measure, not a phase label.
+The inverse cell volume measures local packing rather than phase identity.
 
 See the :doc:`../../references` for publications.
