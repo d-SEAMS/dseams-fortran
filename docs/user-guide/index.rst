@@ -1,7 +1,7 @@
 User guide
 ==========
 
-Tutorials walk through one analysis on a real frame. How-tos are the
+Each tutorial runs one analysis on a real frame. How-tos cover the
 build, the error arguments, the thread count, and the language-front
 task.
 
