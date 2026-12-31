@@ -2,7 +2,7 @@ Quickstart
 ==========
 
 Eight water sites on a cubic diamond lattice, edge
-``2.75 * 4 / sqrt(3)`` angstrom. ``counts(1)`` is the cubic-ice
+``2.75 * 4 / sqrt(3)`` angstroms. ``counts(1)`` is the cubic-ice
 population (C label 0 maps to Fortran index 1).
 
 .. code-block:: fortran

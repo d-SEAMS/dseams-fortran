@@ -4,7 +4,7 @@
 
 * Testing
 
-** fpm
+** Running with fpm
 
 From the repository root, with =libseams= and =libseams_lang= on
 =FPM_LDFLAGS= and =LD_LIBRARY_PATH=:
@@ -38,15 +38,14 @@ name) and a probe candidate path next to a victim file with known
 content via POSIX =symlink(2)=, checks that =dseams_probe_write=
 refuses the symlink, runs =has_chemfiles= and =has_readcon=, and
 checks the victim is unchanged, printing =fortran no lock symlink ok=
-only after that check runs. Without a writable probe directory
-or without =symlink(2)= support, the check cannot run at all; outside
-=CI= that is a skip (=STOP 77=, the GNU/automake convention meson's
-test harness already reports as SKIP rather than PASS) and under =CI= it is
-a hard failure, since the CI image is expected to have both. See
+only after that check runs. The check skips outside =CI= (exiting with =STOP 77=, which Meson's test
+runner reports as skipped rather than passed) when no writable probe
+directory or =symlink(2)= support is available, and fails under =CI=
+because the CI image provides both. See
 =docs/orgmode/contributing/developer/faq.org=.
 
-The CON read runs only when =has_readcon= is true. The PDB and GRO reads
-run only when =has_chemfiles= is true. Nothing else gates them. The
+The =CON= read requires =has_readcon= to be true, while =PDB= and =GRO=
+reads require =has_chemfiles=. Nothing else restricts them. The
 fixtures are =input/eon/tiny_multi_cuh2.con= (4 atoms on frame 1),
 =input/pdb/one_oxygen.pdb= (1 atom) and =input/gro/one_oxygen.gro= (1 atom).
 
@@ -74,19 +73,20 @@ The suite also runs =fortran_capi=, =fortran_check=,
 =fortran_lang_tasks=, =fortran_cubic=, =fortran_minimal=.
 =fortran_readers_tmpdir= sets =TMPDIR= to a directory in the build
 tree and checks the probe file landed there.
-=fortran_readers_tmpdir_absent= sets =TMPDIR= to a path that does not
-exist. The probe falls through, so a capable build still reports true.
+=fortran_readers_tmpdir_absent= sets =TMPDIR= to a missing path.
+The probe falls through, so a capable build still reports true.
 =fortran_readers_cwd= unsets =TMPDIR=, =TEMP= and =TMP=, and the probe
 file is in the working directory. Each variant runs in its own isolated
-working directory with its own stamp name. The one-file test compiles
+working directory with its own marker name. The one-file test compiles
 the root =seams.f90=, which includes every module, and
 =fortran_doc_build= compiles and links the literal commands documented
 in =README.md= and =docs/user-guide/howto/build.rst=.
 
-This package's Meson build has no reader options. It does not pass
-=SEAMS_HAS_CHEMFILES= or =SEAMS_HAS_READCON=. The runtime query is
-the mechanism. The Fortran library does not link =libchemfiles= or
-=libreadcon_core=; =libseams= already does when it was built with them.
+This package's Meson build omits reader options and leaves
+=SEAMS_HAS_CHEMFILES= and =SEAMS_HAS_READCON= unset. The runtime query is
+the mechanism. The Fortran library delegates linking of =libchemfiles= and
+=libreadcon_core= to =libseams=, which already links them when built with
+those readers.
 
 ** A job that must not skip
 
@@ -96,8 +96,8 @@ true. The readers job in =.github/workflows/ci.yml= builds seams-core
 with =-Dwith_chemfiles=enabled -Dwith_readcon=enabled=, sets that
 variable, and greps the log for =has_chemfiles T=, =has_readcon T=,
 =read con 4=, =read pdb 1= and =read gro 1=. The existing =test= job
-does not set the variable, so a libseams without chemfiles still passes
-by skipping PDB and GRO.
+leaves that variable unset, so a libseams without chemfiles still passes
+by skipping =PDB= and =GRO=.
 
 ** Documentation build
 
@@ -110,9 +110,9 @@ python3 docs/check_site.py build/html
 python3 docs/seo.py --check build/html
 #+end_src
 
-A new public name in =seams=, =seams_c= or =seams_kinds= needs a FORD
-comment. =docs/check_api_coverage.py= fails the build when the page is
-missing. =seams_support= is excluded.
+A new public name in =seams=, =seams_c= or =seams_kinds= needs a Fortran
+Documenter (FORD) comment. =docs/check_api_coverage.py= fails the build
+when the page is missing. =seams_support= is excluded.
 
 ** Registry data, without uploading
 
@@ -121,4 +121,4 @@ fpm build --dump fpm_model.json
 fpm publish --show-upload-data
 #+end_src
 
-=--show-upload-data= prints the manifest. It does not publish.
+=--show-upload-data= prints the manifest locally without publishing.

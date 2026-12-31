@@ -1,15 +1,16 @@
-Measure periodic Voronoi geometry
-=================================
+Voronoi geometry in periodic boxes
+==================================
 
 The ordinary Voronoi cell of a generator contains positions closer
-to that site than to any other site. The d-SEAMS engine
-:cite:p:`goswamiDSEAMSDeferredStructural2020` returns certified periodic
-cell geometry; VORO++ :cite:p:`rycroftVoro2009` describes the reference
-periodic construction.
+to that site than to any other site. Using the periodic construction
+of Voro++ :cite:p:`rycroftVoro2009`, d-SEAMS
+:cite:p:`goswamiDSEAMSDeferredStructural2020` computes certified cell
+geometry.
 
 The example in the Fortran checkout puts one generator in a periodic
-cube of side 3 Å. The cell fills the box, with volume 27 Å³ and surface
-area 54 Å². All six faces touch translated images of the same generator.
+cube of side 3 A. The cell fills the box, with volume 27 cubic angstroms
+and surface area 54 square angstroms. All six faces touch translated
+images of the same generator.
 
 .. figure:: ../../_static/voronoi-one-site.svg
    :alt: One-site cubic Voronoi cell with six translated neighbouring generators.
@@ -19,8 +20,8 @@ area 54 Å². All six faces touch translated images of the same generator.
 .. literalinclude:: ../../../example/voronoi_geometry.f90
    :language: fortran
 
-With the installed engine on the link and library paths as explained in
-:doc:`../howto/build`, run from the Fortran binding checkout:
+Run the example from the Fortran binding checkout once the installed
+engine sits on the link and library paths (:doc:`../howto/build`):
 
 .. code-block:: bash
 
@@ -38,7 +39,7 @@ and ``surface_areas`` arrays follow the input frame's site order.
 The ``site_offsets`` delimit faces and ``face_offsets`` delimit vertices,
 both using zero-based offsets. The ``neighbours`` are one-based frame
 indices. Columns in ``shifts`` are lattice translations and columns in
-``vertex_offsets`` are Cartesian displacements in angstrom from the
+``vertex_offsets`` are Cartesian displacements in angstroms from the
 generator rather than absolute coordinates.
 
 For another trajectory, load the sites and their periodic cell then

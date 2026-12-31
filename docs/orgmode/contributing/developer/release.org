@@ -1,8 +1,8 @@
-#+TITLE: Release Process
+#+TITLE: Release process
 #+OPTIONS: toc:nil todo:nil num:nil author:nil title:nil
 #+STARTUP: content
 
-* Release Process
+* Release process
 
 The package version is the seams-core version it binds. A release here
 happens after seams-core has tagged =vX.Y.Z=. The tag on this repository
@@ -33,7 +33,7 @@ meson setup build/meson -Dseams_libdir="$PREFIX/lib"
 meson test -C build/meson --print-errorlogs
 #+end_src
 
-To exercise PDB, GRO and CON in that test, configure seams-core with
+To exercise =PDB=, =GRO= and =CON= in that test, configure seams-core with
 =-Dwith_chemfiles=enabled -Dwith_readcon=enabled= and export
 =DSEAMS_REQUIRE_READERS=1= before =fpm test=. Chemfiles needs CMake when
 it is vendored. Building rgsafemath 0.9.0 requires Rust 1.89 or
@@ -85,9 +85,10 @@ The bump hook runs in this order.
 2. =towncrier build --yes --version X.Y.Z=, which folds =changelog.d/=
    into =CHANGELOG.md= and deletes the fragments.
 
-FORD's project-file reader stops at a line that is not =key: value=.
-The cog markers in =ford.md= are written as =cog:= and =endcog:= so
-the =version:= line between them stays in the front matter.
+For =ford.md=, the Fortran Documenter (FORD) reader stops at any line
+outside =key: value= syntax once those files carry the new version. The
+cog markers in =ford.md= are written as =cog:= and =endcog:= so the
+=version:= line between them stays in the front matter.
 
 Check the copies without writing them:
 
@@ -102,39 +103,39 @@ the entries for older releases.
 
 ** Preparing a release (maintainer)
 
-On =main=, with a clean tree, the fragments in place and the prose pins
-updated:
+Start from a clean =main= checkout after placing the changelog fragments
+and updating the prose pins:
 
 #+begin_src bash
 cog bump --dry-run --version X.Y.Z
 cog bump --version X.Y.Z
 #+end_src
 
-=--dry-run= prints the tag it would create and does not run the hooks
-and does not commit. The real =cog bump= runs the hooks, commits, and
-tags =vX.Y.Z=. It does not push.
+=--dry-run= prints the tag it would create while skipping hooks and
+commits. The real =cog bump= runs the hooks, commits, and tags =vX.Y.Z=
+locally without pushing.
 
 Wait for CI on that commit. The =test= job and the =readers= job both
-have to pass. Do not weaken either one to get there.
+have to pass. Keep both jobs intact.
 
 ** Pre-release / RC tags
 
-=cog bump --version X.Y.Z-rc.1= creates =vX.Y.Z-rc.1=. Do not send a
-pre-release tag to the fpm registry. The registry stanza is for the
-stable tag only.
+=cog bump --version X.Y.Z-rc.1= creates =vX.Y.Z-rc.1=. Keep pre-release
+tags out of the fpm registry. The registry stanza is for the stable tag
+only.
 
 ** Version policy
 
 The number matches the seams-core tag this commit binds. A seams-core
 patch that changes =seams.h= is a new binding and a new pair of tags. A
 documentation-only change on this repository waits and rides the next
-seams-core tag rather than inventing a version the engine does not have.
+seams-core tag rather than inventing a version the engine lacks.
 
 ** Emergency / hotfixes
 
-A fix that cannot wait for the next seams-core tag still uses the next
-patch version only when seams-core has tagged it. Change the pin first,
-then follow the steps above. No second version sequence exists.
+An urgent fix still uses the next patch version only when seams-core has
+tagged it. Change the pin first, then follow the steps above. No second
+version sequence exists.
 
 ** Local checks before bump
 

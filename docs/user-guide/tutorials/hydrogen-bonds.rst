@@ -33,8 +33,9 @@ Save this program as ``count_water_bonds.f90``.
    end program count_water_bonds
 
 With the engine installed, set ``SEAMS_FORTRAN_SRC`` to your Fortran
-binding checkout and run the program from the directory containing
-``water.lammpstrj``. See :doc:`../howto/build` for the other build modes.
+binding checkout and run the counting program from the directory
+containing ``water.lammpstrj`` (see :doc:`../howto/build` for the other
+build modes).
 
 .. code-block:: bash
 
@@ -49,14 +50,15 @@ binding checkout and run the program from the directory containing
 
    Hydrogen bonds: 460
 
-The geometry defaults are a 3.5 angstrom oxygen neighbour cutoff, a
-2.42 angstrom hydrogen-to-acceptor cutoff and a 30 degree angle cutoff.
-Use the same cutoffs and type IDs when comparing counts between frames.
+That counting program reports 460 hydrogen bonds under the default
+geometry cutoffs: 3.5 A between oxygen neighbours, 2.42 A from hydrogen
+to acceptor, and 30 degrees for the bond angle. Use the same cutoffs and
+type IDs when comparing counts between frames.
 
 Identify individual bonds
 -------------------------
 
-The count does not tell us which hydrogen bonds persist. Use
+A single count omits bond persistence across frames. Use
 ``frame%directed_hbonds`` to return donor, hydrogen and acceptor atom
 IDs and their geometric distances and angle. The donor and acceptor
 sets are independent, so a mixed water/framework trajectory can use
@@ -71,18 +73,19 @@ Measure persistence
 
 The native lifetime accumulator takes one pair of ID arrays per saved
 frame. Push empty arrays when no bonds exist; omitting that frame
-would change the time axis. The time interval ``dt`` gives the spacing
+would shift the time grid. The time interval ``dt`` gives the spacing
 between saved frames (as opposed to the integration step), and the maximum lag
 is measured in saved frames. Repeated copies of the same donor-
 acceptor pair in a frame count only once.
 
-This demonstration adds one pair, removes it, then adds it again.
+This example adds one pair, removes it, then adds it again.
 
 .. literalinclude:: ../../../example/hbond_lifetime.f90
    :language: fortran
 
-From the Fortran binding checkout, with FPM_LDFLAGS and LD_LIBRARY_PATH
-set for your installed engine as described in :doc:`../howto/build`:
+From the Fortran binding checkout, run the lifetime example with
+FPM_LDFLAGS and LD_LIBRARY_PATH set for your installed engine as
+described in :doc:`../howto/build`:
 
 .. code-block:: bash
 
@@ -96,10 +99,11 @@ set for your installed engine as described in :doc:`../howto/build`:
      0.5     0.000000     0.000000 2
      1.0     1.000000     0.000000 1
 
-The intermittent curve asks whether the same bond is present at the
-origin and lag, regardless of interruptions. Continuous survival asks
-whether the bond is present at every saved frame between them. In this
-synthetic sequence, only the intermittent curve returns to one.
+The intermittent curve checks that lifetime example output for pairs
+that remain bonded at both the origin and lag, ignoring intermediate
+breaks. Continuous survival requires the bond to stay intact across
+every saved frame in between. Only the intermittent curve returns to one
+in this synthetic sequence.
 
 .. figure:: ../../_static/hbond-break-return.svg
    :alt: Intermittent and continuous hydrogen-bond curves for a bond that breaks and reforms.
