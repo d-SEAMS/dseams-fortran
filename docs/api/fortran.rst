@@ -103,7 +103,7 @@ both, in that order.
 Power spectra from ``SOAP``
 ---------------------------
 
-``frame%soap(values, jacobian, n_max, l_max, cutoff, sigma, stat, errmsg)``
+``frame%soap(values, jacobian, n_max, l_max, cutoff, sigma, stat, errmsg, route)``
 computes the Smooth Overlap of Atomic Positions (SOAP) power spectrum of every atom and allocates ``values``.
 Only ``values`` is required; every other argument is optional.
 By default, ``n_max`` is 4 (at least 1), ``l_max`` is 4 (at least 0),
@@ -131,6 +131,14 @@ backends order entries as ``(k, k', l)`` with ``k <= k'`` and ``l`` fastest.
 The two backends use different radial bases, so their spectra differ; the
 radial functions of both are in the
 `d-SEAMS reference <https://docs.dseams.info/reference/api.html>`_.
+
+``route`` selects how the built-in backend takes the harmonics.
+``SEAMS_SOAP_COMPONENT`` is the faster route. ``SEAMS_SOAP_ANGLE`` sums
+over the spherical harmonics of the library, as earlier releases did. The
+two agree to rounding. The default
+``SEAMS_SOAP_PROCESS`` takes the route that the environment variable
+``SEAMS_SOAP`` names, or the faster one. The rgdesc backend has a route of
+its own and returns ``SEAMS_ERR_ARG`` for the other two.
 
 When ``jacobian`` is present, the call also allocates
 ``jacobian(3, natoms, size(values, 1), natoms)``. ``jacobian(k, j, p, i)``

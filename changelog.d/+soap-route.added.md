@@ -1,0 +1,1 @@
+`frame%soap` takes `route=SEAMS_SOAP_COMPONENT`, the faster route and the default, or `route=SEAMS_SOAP_ANGLE`, which sums over the spherical harmonics of the library, as earlier releases did. The two agree to rounding.

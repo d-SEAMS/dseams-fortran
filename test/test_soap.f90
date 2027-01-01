@@ -15,7 +15,7 @@ program test_soap
   real(seams_real) :: lattice(3, 3), places(3, n), xyz(3, n), want(one_set, n)
   real(seams_real), allocatable :: values(:, :), again(:, :), jacobian(:, :, :, :)
   character(len=:), allocatable :: err
-  integer(seams_int) :: stat
+  integer(seams_int) :: stat, again_stat
   integer :: i
 
   places = reshape([0.07_seams_real, 0.11_seams_real, 0.05_seams_real, &
@@ -58,6 +58,20 @@ program test_soap
   if (any(shape(values) /= shape(again))) error stop "shape for the defaults"
   if (any(values /= again)) error stop "defaults"
 
+  call frame%soap(again, route=SEAMS_SOAP_PROCESS)
+  if (any(values /= again)) error stop "default route"
+  do i = SEAMS_SOAP_COMPONENT, SEAMS_SOAP_ANGLE
+    call frame%soap(again, route=int(i, seams_int), stat=stat)
+    if (size(spectra(xyz), 1) == two_sets) then
+      if (stat /= SEAMS_ERR_ARG .or. allocated(again)) error stop "route of rgdesc"
+    else
+      if (stat /= SEAMS_OK) error stop "status of a route"
+      call alike(again, values, 1.0e-14_seams_real, "the two routes")
+    end if
+  end do
+  call frame%soap(again, route=3_seams_int, stat=stat)
+  if (stat /= SEAMS_ERR_ARG .or. allocated(again)) error stop "no such route"
+
   call frame%soap(values, jacobian, n_max=int(channels, seams_int), l_max=int(top, seams_int), &
     cutoff=cutoff, sigma=sigma, stat=stat, errmsg=err)
   if (stat == SEAMS_OK) then
@@ -67,6 +81,10 @@ program test_soap
     if (allocated(values) .or. allocated(jacobian)) error stop "arrays of a refused call"
     if (size(spectra(xyz), 1) /= one_set) error stop "derivatives from rgdesc"
   end if
+  ! The status and the message come before the route.
+  call frame%soap(values, jacobian, int(channels, seams_int), int(top, seams_int), &
+    cutoff, sigma, again_stat, err, SEAMS_SOAP_PROCESS)
+  if (again_stat /= stat) error stop "arguments by position"
 
   call frame%soap(values, n_max=0_seams_int, stat=stat)
   if (stat /= SEAMS_ERR_ARG .or. allocated(values)) error stop "no radial function"

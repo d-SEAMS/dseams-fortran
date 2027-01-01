@@ -46,6 +46,9 @@ module seams
   integer(seams_int), public, parameter :: SEAMS_GRAPH_MUTUAL = 1_seams_int
   !> Cage graph of mutual seeds and union completions.
   integer(seams_int), public, parameter :: SEAMS_GRAPH_SEEDED = 2_seams_int
+  integer(seams_int), public, parameter :: SEAMS_SOAP_PROCESS = 0_seams_int
+  integer(seams_int), public, parameter :: SEAMS_SOAP_COMPONENT = 1_seams_int
+  integer(seams_int), public, parameter :: SEAMS_SOAP_ANGLE = 2_seams_int
   !> CHILL cubic ice. Population counts use this index plus one.
   integer(seams_int), public, parameter :: SEAMS_LABEL_CUBIC = 0_seams_int
   !> CHILL hexagonal ice.
@@ -458,8 +461,13 @@ module seams
     !! functions and `l_max` default to 4, `cutoff` to 3.5 and `sigma`, the width of
     !! the Gaussians, to 0.5 angstroms. `jacobian(k, j, p, i)` is the derivative of
     !! `values(p, i)` by coordinate `k` of atom `j`. It needs a libseams built with
-    !! rgdesc. Any other refuses it with `SEAMS_ERR_ARG`.
-    module subroutine frame_soap(self, values, jacobian, n_max, l_max, cutoff, sigma, stat, errmsg)
+    !! rgdesc. Any other refuses it with `SEAMS_ERR_ARG`. `route` is
+    !! `SEAMS_SOAP_COMPONENT`, the faster one, or `SEAMS_SOAP_ANGLE`, which sums
+    !! over the spherical harmonics of the library, as earlier releases did. The
+    !! two agree to rounding. The default `SEAMS_SOAP_PROCESS` takes the route the
+    !! environment variable `SEAMS_SOAP` names, or the faster one.
+    module subroutine frame_soap(self, values, jacobian, n_max, l_max, cutoff, sigma, stat, &
+        errmsg, route)
       class(seams_frame), intent(inout) :: self
       real(seams_real), allocatable, intent(out) :: values(:, :)
       real(seams_real), allocatable, intent(out), optional :: jacobian(:, :, :, :)
@@ -467,6 +475,7 @@ module seams
       real(seams_real), intent(in), optional :: cutoff, sigma
       integer(seams_int), intent(out), optional :: stat
       character(len=:), allocatable, intent(out), optional :: errmsg
+      integer(seams_int), intent(in), optional :: route
     end subroutine
 
     module function frame_neighbours(self, cutoff, typ, graph, stat, errmsg) result(list)

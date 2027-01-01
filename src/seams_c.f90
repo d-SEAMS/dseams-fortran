@@ -38,6 +38,9 @@ module seams_c
   integer(c_int), parameter :: SEAMS_GRAPH_MUTUAL = 1
   !> Cage graph: mutual seeds and union completions.
   integer(c_int), parameter :: SEAMS_GRAPH_SEEDED = 2
+  integer(c_int), parameter :: SEAMS_SOAP_PROCESS = 0
+  integer(c_int), parameter :: SEAMS_SOAP_COMPONENT = 1
+  integer(c_int), parameter :: SEAMS_SOAP_ANGLE = 2
   !> CHILL+ cubic-ice label.
   integer(c_int), parameter :: SEAMS_LABEL_CUBIC = 0
 
@@ -681,6 +684,20 @@ module seams_c
       integer(c_size_t), value :: values_cap, jacobian_cap
       integer(c_size_t), intent(out) :: dim_out
       integer(c_int) :: seams_soap_spectrum
+    end function
+
+    !> The spectra of `seams_soap_spectrum` on the route `SEAMS_SOAP_COMPONENT`
+    !! or `SEAMS_SOAP_ANGLE`. `SEAMS_SOAP_PROCESS` leaves the choice to the
+    !! environment variable `SEAMS_SOAP`, and is the only route of rgdesc.
+    function seams_soap_spectrum_route(sys, n_max, l_max, cutoff, sigma, route, values, &
+        values_cap, jacobian, jacobian_cap, dim_out) bind(C, name="seams_soap_spectrum_route")
+      import :: c_ptr, c_double, c_int, c_size_t
+      type(c_ptr), value :: sys, values, jacobian
+      integer(c_int), value :: n_max, l_max, route
+      real(c_double), value :: cutoff, sigma
+      integer(c_size_t), value :: values_cap, jacobian_cap
+      integer(c_size_t), intent(out) :: dim_out
+      integer(c_int) :: seams_soap_spectrum_route
     end function
 
     !> Size and symmetry of each ring. Either pointer may be c_null_ptr, not both.
