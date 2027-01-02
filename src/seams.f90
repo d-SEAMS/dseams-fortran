@@ -149,6 +149,7 @@ module seams
     procedure, public :: hydrogen_bonds => frame_hydrogen_bonds
     procedure, public :: voronoi_radical => frame_voronoi_radical
     procedure, public :: ring_coverage => frame_ring_coverage
+    procedure, public :: quenched_census => frame_quenched_census
     procedure, public :: density_profile => frame_density_profile
     procedure, public :: pore => frame_pore
     procedure, public :: pore_profiles => frame_pore_profiles
@@ -197,6 +198,17 @@ module seams
     !> Angle at the acceptor between donor and hydrogen, degrees.
     real(seams_real) :: angle
   end type seams_hydrogen_bond
+
+  !> CHILL+ labels, primitive rings and hydrogen bonds of one structure.
+  type, public :: seams_census
+    !> Label of every atom.
+    integer(seams_int), allocatable :: labels(:)
+    !> Number of atoms with each label. The label k is at k + 1.
+    integer(seams_int) :: counts(9) = 0_seams_int
+    !> Number of rings of each size. The first index is 0, so the index is the size.
+    integer(seams_int), allocatable :: rings(:)
+    integer(seams_int) :: hydrogen_bonds = 0_seams_int
+  end type seams_census
 
   !> Directions of water molecules, one column for each.
   type, public :: seams_water_vectors
@@ -1075,6 +1087,29 @@ module seams
       type(seams_hydrogen_bond), allocatable, intent(out) :: bonds(:)
       real(seams_real), intent(in), optional :: cutoff, dist, angle
       integer(seams_int), intent(in), optional :: oxygen_type, hydrogen_type
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Compare the frame with the same atoms after a quench. `box` is the cell after it, when
+    !! that changed. `typ` and `max_depth` bound the labels and the rings, and the other limits
+    !! are those of hydrogen_bonds.
+    module subroutine frame_quenched_census(self, quenched, before, after, changed_labels, &
+        changed_rings, changed_bonds, box, cutoff, typ, graph, max_depth, oxygen_type, &
+        hydrogen_type, dist, angle, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      !> Coordinates after the quench, angstrom.
+      real(seams_real), contiguous, target, intent(in) :: quenched(:, :)
+      type(seams_census), intent(out) :: before, after
+      !> Atoms with another label.
+      integer(seams_int), intent(out), optional :: changed_labels
+      !> Sum over the sizes of the difference in rings.
+      integer(seams_int), intent(out), optional :: changed_rings
+      !> Hydrogen bonds of only one of the two structures.
+      integer(seams_int), intent(out), optional :: changed_bonds
+      real(seams_real), target, intent(in), optional :: box(9)
+      real(seams_real), intent(in), optional :: cutoff, dist, angle
+      integer(seams_int), intent(in), optional :: typ, graph, max_depth, oxygen_type, hydrogen_type
       integer(seams_int), intent(out), optional :: stat
       character(len=:), allocatable, intent(out), optional :: errmsg
     end subroutine

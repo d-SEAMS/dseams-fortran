@@ -24,6 +24,7 @@ program test_analyses
   call bond_of_a_dimer
   call radical_cells
   call planar_hexagon
+  call quench_to_cubic_ice
   call ring_around_the_cell
   call density_of_a_lattice
   call tube_with_guests
@@ -391,6 +392,42 @@ contains
     call bonds%chordless(4_seams_int, cycles)
     call check(all(shape(cycles) == [4, 0]), "no cycle of four")
   end subroutine planar_hexagon
+
+  !> A shaken crystal against the crystal itself.
+  subroutine quench_to_cubic_ice
+    type(seams_frame) :: frame
+    type(seams_census) :: before, after
+    real(wp), parameter :: sites(3, 8) = reshape([real(wp) :: 0, 0, 0, 2, 2, 0, 2, 0, 2, 0, 2, 2, &
+      1, 1, 1, 3, 3, 1, 3, 1, 3, 1, 3, 3], [3, 8])
+    real(wp) :: crystal(3, 216), shaken(3, 216), a
+    integer(seams_int) :: labels, rings, bonds, stat
+    integer(seams_int), allocatable :: fresh(:), tally(:)
+    character(len=:), allocatable :: reason
+    integer :: cell, corner(3)
+    a = 4.0_wp*2.75_wp/sqrt(3.0_wp)
+    do cell = 0, 26
+      corner = [modulo(cell, 3), modulo(cell/3, 3), cell/9]
+      crystal(:, 8*cell + 1:8*cell + 8) = a*(sites/4.0_wp + spread(real(corner, wp), 2, 8))
+    end do
+    shaken = crystal + scattered(216, 1.2_wp) - 0.6_wp
+    frame = cubic_frame(shaken, 3.0_wp*a)
+    call frame%quenched_census(crystal, before, after, labels, rings, bonds)
+    call check(size(after%labels) == 216 .and. all(after%labels == SEAMS_LABEL_CUBIC), "the quench gives cubic ice")
+    call check(after%counts(SEAMS_LABEL_CUBIC + 1) == 216 .and. sum(after%counts) == 216, "every atom is counted")
+    call check(lbound(after%rings, 1) == 0 .and. ubound(after%rings, 1) == 6, "the index of a ring count is its size")
+    call check(after%rings(6) == 432 .and. sum(after%rings) == 432, "two rings of six for each atom")
+    call check(labels == count(before%labels /= after%labels) .and. labels > 0, "the labels that changed")
+    call check(rings == sum(abs(before%rings - after%rings)), "the rings that changed")
+    call check(before%hydrogen_bonds == 0 .and. after%hydrogen_bonds == 0 .and. bonds == 0, "no hydrogen, no bond")
+    call frame%chill_plus(fresh, tally)
+    call check(all(fresh == before%labels) .and. all(tally == before%counts), "the frame keeps its own labels")
+    call frame%quenched_census(1.05_wp*crystal, before, after, box=cube(3.15_wp*a), max_depth=7_seams_int)
+    call check(after%rings(6) == 432 .and. ubound(after%rings, 1) == 7, "the crystal scaled up in its own cell")
+    call frame%quenched_census(crystal(:, :3), before, after, stat=stat, errmsg=reason)
+    call check(stat == SEAMS_ERR_ARG .and. index(reason, "each atom") > 0, "a quench keeps the atoms")
+    call frame%quenched_census(crystal, before, after, max_depth=2_seams_int, stat=stat)
+    call check(stat == SEAMS_ERR_RANGE .and. .not. allocated(after%rings), "a ring has three members")
+  end subroutine quench_to_cubic_ice
 
   subroutine ring_around_the_cell
     type(seams_frame) :: frame

@@ -7,7 +7,7 @@
 !! again. Atoms count from one here and from zero in C. A failed call leaves the
 !! allocatable results unallocated.
 submodule (seams) seams_analyses
-  use, intrinsic :: iso_c_binding, only: c_sizeof, c_int32_t
+  use, intrinsic :: iso_c_binding, only: c_sizeof, c_int32_t, c_funloc
   use seams_kinds, only: c_ptr, c_null_ptr, c_associated, c_loc, c_int, c_double, c_f_pointer
   use seams_c, only: seams_system_count, seams_system_positions, seams_system_types, &
     seams_system_ids, seams_mols, seams_set_mols, seams_system_box, seams_system_set_positions, &
@@ -23,11 +23,17 @@ submodule (seams) seams_analyses
     seams_reorient_create, seams_reorient_push, seams_reorient_curve, seams_reorient_fit, &
     seams_traj_unwrap_positions, seams_traj_unwrap_centres, seams_orientation_order, &
     seams_switch_rational, seams_cv_create, seams_cv_rebuild, seams_cv_needs_rebuild, &
-    seams_cv_topology, seams_cv_value, seams_cv_states, seams_cv_state_clause
+    seams_cv_topology, seams_cv_value, seams_cv_states, seams_cv_state_clause, &
+    seams_quenched_analysis
   use seams_support, only: handle_acquire, check_status, open_raw, opt_real, opt_int, opt_flag, &
     pack_optional, pack_weights, zero_based, shape_ok, real_address, int_address, size_address, &
     optional_address, kind_displacement, kind_reorientation, kind_collective
   implicit none
+
+  !> A structure after a quench, where the callback of the library finds it.
+  type, bind(C) :: quenched_frame
+    type(c_ptr) :: xyz, box
+  end type quenched_frame
 
 contains
 
@@ -195,6 +201,74 @@ contains
     end if
     call check_status(code, raw, stat, errmsg)
   end procedure frame_hydrogen_bonds
+
+  module procedure frame_quenched_census
+    type(c_ptr) :: raw
+    type(quenched_frame), target :: frame
+    integer(seams_int), allocatable, target :: labels(:, :), rings(:, :)
+    integer(seams_int), target :: counts(9, 2)
+    integer(c_int) :: code, bonds(2), other_bonds, other_rings, other_labels, largest
+    integer(c_size_t) :: n, sizes, box_len
+    if (present(changed_labels)) changed_labels = 0_seams_int
+    if (present(changed_rings)) changed_rings = 0_seams_int
+    if (present(changed_bonds)) changed_bonds = 0_seams_int
+    raw = open_raw(self%box, stat, errmsg, "frame")
+    if (.not. c_associated(raw)) return
+    if (.not. shape_ok(quenched, stat, errmsg)) return
+    n = int(seams_system_count(raw), c_size_t)
+    if (size(quenched, 2, kind=c_size_t) /= n) then
+      call check_status(int(SEAMS_ERR_ARG, c_int), c_null_ptr, stat, errmsg, &
+        "quenched must have one column for each atom")
+      return
+    end if
+    largest = opt_int(max_depth, 6_seams_int)
+    sizes = int(max(largest, 0_c_int), c_size_t) + 1
+    allocate(labels(max(n, 1_c_size_t), 2), rings(0:sizes - 1, 2))
+    frame%xyz = real_address(quenched, size(quenched, kind=c_size_t))
+    call optional_address(box, frame%box, box_len)
+    code = seams_quenched_analysis(raw, c_funloc(copy_quenched), c_loc(frame), &
+      opt_real(cutoff, 3.5_seams_real), opt_int(typ, 0_seams_int), opt_int(graph, SEAMS_GRAPH_CUTOFF), &
+      largest, opt_int(oxygen_type, 1_seams_int), opt_int(hydrogen_type, 2_seams_int), &
+      opt_real(dist, 2.42_seams_real), opt_real(angle, 30.0_seams_real), c_loc(labels(1, 1)), n, &
+      c_loc(labels(1, 2)), n, c_loc(counts(1, 1)), c_loc(counts(1, 2)), c_loc(rings(0, 1)), &
+      c_loc(rings(0, 2)), sizes, bonds(1), bonds(2), other_bonds, other_rings, other_labels)
+    if (code == SEAMS_OK) then
+      before%labels = labels(:n, 1)
+      after%labels = labels(:n, 2)
+      allocate(before%rings(0:largest), source=rings(:, 1))
+      allocate(after%rings(0:largest), source=rings(:, 2))
+      before%counts = counts(:, 1)
+      after%counts = counts(:, 2)
+      before%hydrogen_bonds = bonds(1)
+      after%hydrogen_bonds = bonds(2)
+      if (present(changed_labels)) changed_labels = other_labels
+      if (present(changed_rings)) changed_rings = other_rings
+      if (present(changed_bonds)) changed_bonds = other_bonds
+    end if
+    call check_status(code, raw, stat, errmsg)
+  end procedure frame_quenched_census
+
+  !> Give the library the structure after the quench.
+  function copy_quenched(xyz, n, box, box_len, xyz_out, xyz_out_len, box_out, box_out_len, given) &
+      result(code) bind(C)
+    type(c_ptr), value :: xyz, box, xyz_out, box_out, given
+    integer(c_size_t), value :: n, box_len, xyz_out_len, box_out_len
+    integer(c_int) :: code
+    type(quenched_frame), pointer :: frame
+    real(c_double), pointer :: from(:), to(:)
+    call c_f_pointer(given, frame)
+    if (xyz_out_len > 0) then
+      call c_f_pointer(frame%xyz, from, [xyz_out_len])
+      call c_f_pointer(xyz_out, to, [xyz_out_len])
+      to = from
+    end if
+    if (c_associated(frame%box) .and. c_associated(box_out)) then
+      call c_f_pointer(frame%box, from, [box_out_len])
+      call c_f_pointer(box_out, to, [box_out_len])
+      to = from
+    end if
+    code = SEAMS_OK
+  end function copy_quenched
 
   module procedure frame_voronoi
     type(c_ptr) :: raw, made

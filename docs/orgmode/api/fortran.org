@@ -72,7 +72,7 @@ without an atom is an error, except for =centres=, which then give no value.
 | Read a frame back or move it | =positions=, =types=, =ids=, =molecules=, =cell=, =set_positions= |
 | Order of a shell | =tetrahedral_order=, =local_structure_index=, =ql=, =soap= |
 | Cells | =voronoi=, =voronoi_radical= |
-| Bonds and rings | =hydrogen_bonds=, =ring_coverage=, =rings%winding=, =neighbours%chordless= |
+| Bonds and rings | =hydrogen_bonds=, =ring_coverage=, =rings%winding=, =neighbours%chordless=, =quenched_census= |
 | Densities and pores | =density_profile=, =pore=, =pore_profiles=, =host_guest= |
 | Molecules | =molecule_centres=, =molecule_dipoles=, =water_vectors= |
 
