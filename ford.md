@@ -7,7 +7,7 @@ author: Rohit Goswami
 author_description: d-SEAMS developers
 license: <a rel="license" href="https://github.com/d-SEAMS/dseams-fortran/blob/main/LICENSE">MIT</a>
 cog: [[[cog import tomllib; from pathlib import Path; v = tomllib.load(Path("fpm.toml").open("rb"))["version"]; cog.outl("version: " + v)]]]
-version: 2.20.1
+version: 2.21.1
 endcog: [[[end]]]
 src_dir: ./src
 exclude_dir: ./example

@@ -12,6 +12,25 @@ by [towncrier](https://towncrier.readthedocs.io/).
 
 <!-- towncrier release notes start -->
 
+## [2.21.1] - 2027-01-02
+
+### Added
+
+- The manual links to its public dashboard, usage figures and citations and lets readers display one sentence per line.
+- The module `seams` covers every analysis of the C API that works on a frame or a trajectory.
+  New are the mean-squared displacement, reorientation and unwrapped paths, the centres, dipoles and water directions of molecules, the tetrahedral order and the local structure index, the axis and profiles of a pore, the contacts of guests with a framework, densities along a line, the coverage and winding of rings, chordless cycles, single hydrogen bonds, radical cells, and collective variables with states and gradients.
+- `frame%positions`, `types`, `ids`, `molecules` and `cell` read a frame back, and `frame%set_positions` moves its atoms.
+- `frame%signature` takes `edges`, the shortest and longest edge of a face.
+- `frame%soap` takes `route=SEAMS_SOAP_COMPONENT`, the faster route and the default, or `route=SEAMS_SOAP_ANGLE`, which sums over the spherical harmonics of the library, as earlier releases did. The two agree to rounding.
+- `seams_c` has an interface for every function of `seams.h`, and a test compares each of them with the header.
+- `seams_frame` adds the type-bound procedure `frame%soap`, which returns the SOAP power spectrum of atom `i` in `values(:, i)`, and the `seams_c` module declares the C function `seams_soap_spectrum`. With the optional `jacobian` argument, `frame%soap` also returns the derivatives by the coordinates when `libseams` has the rgdesc backend; other builds of `libseams` refuse that call with `SEAMS_ERR_ARG`.
+
+### Changed
+
+- The package is tested with seams-core 2.21.1, and its version follows it.
+  Two local orders take the nearest image in a tilted cell, the local density decides a pair at the cutoff as the neighbour lists do, and calls that promise the same bits keep that promise on ARM. The [notes of the engine](https://github.com/d-SEAMS/seams-core/blob/v2.21.1/CHANGELOG.md) list every change since 2.20.1.
+
+
 ## [2.20.1] - 2026-12-23
 
 ### Changed

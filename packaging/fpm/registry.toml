@@ -17,4 +17,5 @@
 "2.19.0" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.19.0"}
 "2.20.0" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.20.0"}
 "2.20.1" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.20.1"}
+"2.21.1" = {git = "https://github.com/d-SEAMS/dseams-fortran", tag = "v2.21.1"}
 "latest" = {git = "https://github.com/d-SEAMS/dseams-fortran"}
