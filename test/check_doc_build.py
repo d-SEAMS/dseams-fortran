@@ -141,7 +141,7 @@ def check_separate_objects(
             f'{fc} -Ibuild/fmod test/test_feature_query.f90 '
             "build/fmod/seams_kinds.o build/fmod/seams_c.o "
             "build/fmod/seams_support.o build/fmod/seams.o "
-            "build/fmod/seams_methods.o build/fmod/dseams_once.o "
+            "build/fmod/seams_methods.o build/fmod/seams_analyses.o build/fmod/dseams_once.o "
             '-o build/test_fq -L"$SEAMS_LIB_DIR" -lseams -Wl,-rpath,"$SEAMS_LIB_DIR"\n'
             "./build/test_fq\n"
         )

@@ -99,12 +99,13 @@ uses only that module:
    gfortran -Jbuild/fmod -Ibuild/fmod -c src/seams_support.f90 -o build/fmod/seams_support.o
    gfortran -Jbuild/fmod -Ibuild/fmod -c src/seams.f90 -o build/fmod/seams.o
    gfortran -Jbuild/fmod -Ibuild/fmod -c src/seams_methods.f90 -o build/fmod/seams_methods.o
+   gfortran -Jbuild/fmod -Ibuild/fmod -c src/seams_analyses.f90 -o build/fmod/seams_analyses.o
    gfortran -Ibuild/fmod test/test_capi.f90 build/fmod/seams_c.o \
      -o build/test_seams -L"$SEAMS_LIB_DIR" -lseams -Wl,-rpath,"$SEAMS_LIB_DIR"
    build/test_seams "$PWD"
 
 A program that uses ``seams`` links ``seams_kinds.o``,
 ``seams_c.o``, ``seams_support.o``, ``seams.o``,
-``seams_methods.o`` and ``dseams_once.o``, in that order. Set
+``seams_methods.o``, ``seams_analyses.o`` and ``dseams_once.o``, in that order. Set
 ``LD_LIBRARY_PATH`` to the directory that holds ``libseams.so`` when
 that library does not find ``libyodaLib.so`` on its own.

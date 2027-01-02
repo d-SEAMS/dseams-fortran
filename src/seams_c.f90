@@ -43,11 +43,25 @@ module seams_c
   integer(c_int), parameter :: SEAMS_SOAP_ANGLE = 2
   !> CHILL+ cubic-ice label.
   integer(c_int), parameter :: SEAMS_LABEL_CUBIC = 0
+  !> Tetrahedral order over the four nearest partners.
+  integer(c_int), parameter :: SEAMS_TETRAHEDRAL_NEAREST_FOUR = 0
+  !> Tetrahedral order over every partner inside the cutoff.
+  integer(c_int), parameter :: SEAMS_TETRAHEDRAL_WITHIN_CUTOFF = 1
+  !> Write the hydrogen of every bond.
+  integer(c_int), parameter :: SEAMS_HBOND_EDGE_WITH_H = 1
+  !> Write the distance and the angle of every bond.
+  integer(c_int), parameter :: SEAMS_HBOND_EDGE_WITH_GEOMETRY = 2
 
   !> Layout of a directed edge in the C API. Indices are zero-based.
   type, bind(C) :: seams_directed_hbond
     integer(c_int32_t) :: size, donor, hydrogen, acceptor
     real(c_double) :: d_ah, d_da, angle
+  end type
+
+  !> Layout of a hydrogen bond in the C API. Indices are zero-based.
+  type, bind(C) :: seams_hbond_record
+    integer(c_int32_t) :: size, donor, acceptor, hydrogen
+    real(c_double) :: d_da, angle
   end type
 
   !> Borrowed Voronoi geometry arrays. The result handle owns this storage.
@@ -790,6 +804,684 @@ module seams_c
       integer(c_int) :: seams_fingerprint_atom
     end function
 
+
+  !> Copy the stored coordinates out.
+    function seams_system_positions(sys, xyz, len) bind(C, name="seams_system_positions")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, xyz
+      integer(c_size_t), value :: len
+      integer(c_int) :: seams_system_positions
+    end function
+
+  !> Copy the stored atom types out.
+    function seams_system_types(sys, types, len) bind(C, name="seams_system_types")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, types
+      integer(c_size_t), value :: len
+      integer(c_int) :: seams_system_types
+    end function
+
+  !> Copy the stored cell out as nine LAMMPS numbers.
+    function seams_system_box(sys, box9, box_len) bind(C, name="seams_system_box")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, box9
+      integer(c_size_t), value :: box_len
+      integer(c_int) :: seams_system_box
+    end function
+
+  !> Copy the stored molecule ids out.
+    function seams_mols(sys, mols, len) bind(C, name="seams_mols")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, mols
+      integer(c_size_t), value :: len
+      integer(c_int) :: seams_mols
+    end function
+
+  !> Replace the stored molecule ids on a loaded frame.
+    function seams_set_mols(sys, mols, len) bind(C, name="seams_set_mols")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, mols
+      integer(c_size_t), value :: len
+      integer(c_int) :: seams_set_mols
+    end function
+
+  !> Overwrite the coordinates, and optionally the cell, of the stored frame.
+    function seams_system_set_positions(sys, xyz, n, box9, box_len) &
+        bind(C, name="seams_system_set_positions")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, xyz
+      integer(c_size_t), value :: n
+      type(c_ptr), value :: box9
+      integer(c_size_t), value :: box_len
+      integer(c_int) :: seams_system_set_positions
+    end function
+
+  !> Trade memory for a single pass in seams_system_set_positions().
+    function seams_system_stage_positions(sys, enable) bind(C, name="seams_system_stage_positions")
+      import :: c_ptr, c_int
+      type(c_ptr), value :: sys
+      integer(c_int), value :: enable
+      integer(c_int) :: seams_system_stage_positions
+    end function
+
+  !> Store a heavy-atom cloud and a separate hydrogen cloud.
+    function seams_system_set_hydrogen_frame(sys, heavy_xyz, n_heavy, heavy_types, heavy_ids, &
+        heavy_mols, hydrogen_xyz, n_hydrogen, hydrogen_types, hydrogen_ids, hydrogen_mols, box9, &
+        box_len) &
+        bind(C, name="seams_system_set_hydrogen_frame")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, heavy_xyz
+      integer(c_size_t), value :: n_heavy
+      type(c_ptr), value :: heavy_types, heavy_ids, heavy_mols, hydrogen_xyz
+      integer(c_size_t), value :: n_hydrogen
+      type(c_ptr), value :: hydrogen_types, hydrogen_ids, hydrogen_mols, box9
+      integer(c_size_t), value :: box_len
+      integer(c_int) :: seams_system_set_hydrogen_frame
+    end function
+
+  !> Errington-Debenedetti tetrahedral order for arbitrary selections.
+    function seams_tetrahedral_order(sys, centres, n_centres, partners, n_partners, convention, &
+        cutoff, q, q_len) &
+        bind(C, name="seams_tetrahedral_order")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys, centres
+      integer(c_size_t), value :: n_centres
+      type(c_ptr), value :: partners
+      integer(c_size_t), value :: n_partners
+      integer(c_int), value :: convention
+      real(c_double), value :: cutoff
+      type(c_ptr), value :: q
+      integer(c_size_t), value :: q_len
+      integer(c_int) :: seams_tetrahedral_order
+    end function
+
+  !> Local Structure Index for arbitrary selections.
+    function seams_lsi(sys, centres, n_centres, partners, n_partners, cutoff, lsi, lsi_len) &
+        bind(C, name="seams_lsi")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys, centres
+      integer(c_size_t), value :: n_centres
+      type(c_ptr), value :: partners
+      integer(c_size_t), value :: n_partners
+      real(c_double), value :: cutoff
+      type(c_ptr), value :: lsi
+      integer(c_size_t), value :: lsi_len
+      integer(c_int) :: seams_lsi
+    end function
+
+  !> Intact periodic centres of mass or geometry for molecules in a frame.
+    function seams_molecule_centres(sys, mols, mols_len, masses, masses_len, mol_ids_out, &
+        centres_out, cap, n_mols) &
+        bind(C, name="seams_molecule_centres")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, mols
+      integer(c_size_t), value :: mols_len
+      type(c_ptr), value :: masses
+      integer(c_size_t), value :: masses_len
+      type(c_ptr), value :: mol_ids_out, centres_out
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: n_mols
+      integer(c_int) :: seams_molecule_centres
+    end function
+
+  !> Generic per-molecule dipole or geometric orientation vectors.
+    function seams_molecule_dipoles(sys, mols, mols_len, charges, charges_len, mol_ids_out, &
+        dipoles, unit_vectors, cap, n_mols) &
+        bind(C, name="seams_molecule_dipoles")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys, mols
+      integer(c_size_t), value :: mols_len
+      type(c_ptr), value :: charges
+      integer(c_size_t), value :: charges_len
+      type(c_ptr), value :: mol_ids_out, dipoles, unit_vectors
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: n_mols
+      integer(c_int) :: seams_molecule_dipoles
+    end function
+
+  !> Water orientation vectors: O to H-midpoint and H-to-H under PBC.
+    function seams_water_vectors(sys, oxygen_type, hydrogen_type, mol_ids, oh_mid, bisector, hh, &
+        hh_unit, cap, n_waters) &
+        bind(C, name="seams_water_vectors")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys
+      integer(c_int), value :: oxygen_type, hydrogen_type
+      type(c_ptr), value :: mol_ids, oh_mid, bisector, hh, hh_unit
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: n_waters
+      integer(c_int) :: seams_water_vectors
+    end function
+
+  !> Project molecular vectors onto an axis for P1 and P2 order parameters.
+    function seams_orientation_order(vectors, n_vectors, axis, cos_theta, p2, cap, mean_p1, mean_p2) &
+        bind(C, name="seams_orientation_order")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: vectors
+      integer(c_size_t), value :: n_vectors
+      type(c_ptr), value :: axis, cos_theta, p2
+      integer(c_size_t), value :: cap
+      real(c_double), intent(out) :: mean_p1, mean_p2
+      integer(c_int) :: seams_orientation_order
+    end function
+
+  !> Number and mass density along a cell axis or a Cartesian direction.
+    function seams_density_fractional(sys, typ, bins, axis, direction, direction_len, origin, &
+        masses, masses_len, coordinate, number_density, mass_density, bin_volume, cap, n_out) &
+        bind(C, name="seams_density_fractional")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys
+      integer(c_int), value :: typ, bins, axis
+      type(c_ptr), value :: direction
+      integer(c_size_t), value :: direction_len
+      real(c_double), value :: origin
+      type(c_ptr), value :: masses
+      integer(c_size_t), value :: masses_len
+      type(c_ptr), value :: coordinate, number_density, mass_density, bin_volume
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: n_out
+      integer(c_int) :: seams_density_fractional
+    end function
+
+  !> Pore axis and centre, supplied or taken from the framework.
+    function seams_pore_frame(sys, framework_type, axis, direction, direction_len, centre_frac, &
+        centre_len, axis_out, centre_out, centre_frac_out, axis_index) &
+        bind(C, name="seams_pore_frame")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys
+      integer(c_int), value :: framework_type, axis
+      type(c_ptr), value :: direction
+      integer(c_size_t), value :: direction_len
+      type(c_ptr), value :: centre_frac
+      integer(c_size_t), value :: centre_len
+      type(c_ptr), value :: axis_out, centre_out, centre_frac_out
+      integer(c_int), intent(out) :: axis_index
+      integer(c_int) :: seams_pore_frame
+    end function
+
+  !> Radial, azimuthal, and axial densities about a pore axis.
+    function seams_pore_profiles(sys, typ, radial_bins, azimuthal_bins, axial_bins, r_max, axis, &
+        direction, direction_len, centre_frac, centre_len, framework_type, origin, masses, &
+        masses_len, radius, radial_number, radial_mass, radial_volume, radial_cap, n_radial, &
+        theta, azimuthal_number, azimuthal_mass, azimuthal_volume, azimuthal_cap, n_azimuthal, &
+        axial, axial_number, axial_mass, axial_volume, axial_cap, n_axial) &
+        bind(C, name="seams_pore_profiles")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys
+      integer(c_int), value :: typ, radial_bins, azimuthal_bins, axial_bins
+      real(c_double), value :: r_max
+      integer(c_int), value :: axis
+      type(c_ptr), value :: direction
+      integer(c_size_t), value :: direction_len
+      type(c_ptr), value :: centre_frac
+      integer(c_size_t), value :: centre_len
+      integer(c_int), value :: framework_type
+      real(c_double), value :: origin
+      type(c_ptr), value :: masses
+      integer(c_size_t), value :: masses_len
+      type(c_ptr), value :: radius, radial_number, radial_mass, radial_volume
+      integer(c_size_t), value :: radial_cap
+      integer(c_size_t), intent(out) :: n_radial
+      type(c_ptr), value :: theta, azimuthal_number, azimuthal_mass, azimuthal_volume
+      integer(c_size_t), value :: azimuthal_cap
+      integer(c_size_t), intent(out) :: n_azimuthal
+      type(c_ptr), value :: axial, axial_number, axial_mass, axial_volume
+      integer(c_size_t), value :: axial_cap
+      integer(c_size_t), intent(out) :: n_axial
+      integer(c_int) :: seams_pore_profiles
+    end function
+
+  !> Nearest framework site and contact counts for each guest.
+    function seams_host_guest(sys, guest_type, framework_type, cutoff, guest_index, &
+        nearest_index, nearest_type, nearest_distance, guest_cap, n_guest, framework_types, &
+        type_cap, n_types, contact_counts, contact_cap) &
+        bind(C, name="seams_host_guest")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys
+      integer(c_int), value :: guest_type, framework_type
+      real(c_double), value :: cutoff
+      type(c_ptr), value :: guest_index, nearest_index, nearest_type, nearest_distance
+      integer(c_size_t), value :: guest_cap
+      integer(c_size_t), intent(out) :: n_guest
+      type(c_ptr), value :: framework_types
+      integer(c_size_t), value :: type_cap
+      integer(c_size_t), intent(out) :: n_types
+      type(c_ptr), value :: contact_counts
+      integer(c_size_t), value :: contact_cap
+      integer(c_int) :: seams_host_guest
+    end function
+
+  !> Absolute projected area of the primitive rings.
+    function seams_coverage(sys, cutoff, typ, max_depth, xy, xz, yz) bind(C, name="seams_coverage")
+      import :: c_ptr, c_int, c_double
+      type(c_ptr), value :: sys
+      real(c_double), value :: cutoff
+      integer(c_int), value :: typ, max_depth
+      real(c_double), intent(out) :: xy, xz, yz
+      integer(c_int) :: seams_coverage
+    end function
+
+  !> Hydrogen-bond edges for one frame.
+    function seams_hbond_edges(sys, cutoff, oxygen_type, hydrogen_type, dist_cutoff, &
+        angle_cutoff, fields, edges, cap, n_out) &
+        bind(C, name="seams_hbond_edges")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys
+      real(c_double), value :: cutoff
+      integer(c_int), value :: oxygen_type, hydrogen_type
+      real(c_double), value :: dist_cutoff, angle_cutoff
+      integer(c_int), value :: fields
+      type(c_ptr), value :: edges
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: n_out
+      integer(c_int) :: seams_hbond_edges
+    end function
+
+  !> Closed cages of one ring census with an explicit face-edge window.
+    function seams_signature_cages_edge(sys, cutoff, typ, graph, spec, edge, n_cages, n_atoms) &
+        bind(C, name="seams_signature_cages_edge")
+      import :: c_ptr, c_int, c_double, c_char, c_size_t
+      type(c_ptr), value :: sys
+      real(c_double), value :: cutoff
+      integer(c_int), value :: typ, graph
+      character(kind=c_char), intent(in) :: spec(*), edge(*)
+      integer(c_size_t), intent(out) :: n_cages, n_atoms
+      integer(c_int) :: seams_signature_cages_edge
+    end function
+
+  !> Build the radical (power) tessellation of a fully periodic frame, one radius per site.
+    function seams_voronoi_find_radical(sys, radii, n_radii, seed_radius, out) &
+        bind(C, name="seams_voronoi_find_radical")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys, radii
+      integer(c_size_t), value :: n_radii
+      real(c_double), value :: seed_radius
+      type(c_ptr), intent(out) :: out
+      integer(c_int) :: seams_voronoi_find_radical
+    end function
+
+  !> Periodic-axis winding and contractibility of every ring.
+    function seams_rings_winding(rings, axis, axis_winding, axis_winding_len, contractible, &
+        contractible_len) &
+        bind(C, name="seams_rings_winding")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: rings
+      integer(c_int), value :: axis
+      type(c_ptr), value :: axis_winding
+      integer(c_size_t), value :: axis_winding_len
+      type(c_ptr), value :: contractible
+      integer(c_size_t), value :: contractible_len
+      integer(c_int) :: seams_rings_winding
+    end function
+
+  !> Chordless cycles of one size.
+    function seams_rings_chordless(nb, size, rings, rings_len, n_rings, per_atom, per_atom_len) &
+        bind(C, name="seams_rings_chordless")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: nb
+      integer(c_int), value :: size
+      type(c_ptr), value :: rings
+      integer(c_size_t), value :: rings_len
+      integer(c_size_t), intent(out) :: n_rings
+      type(c_ptr), value :: per_atom
+      integer(c_size_t), value :: per_atom_len
+      integer(c_int) :: seams_rings_chordless
+    end function
+
+  !> Count primitive rings by size into a buffer of known length.
+    function seams_rings_histogram_n(rings, counts, counts_len) &
+        bind(C, name="seams_rings_histogram_n")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: rings, counts
+      integer(c_size_t), value :: counts_len
+      integer(c_int) :: seams_rings_histogram_n
+    end function
+
+  !> Size and symmetry of each ring into buffers of known length.
+    function seams_rings_labels_n(rings, sizes, sizes_len, symmetry, symmetry_len) &
+        bind(C, name="seams_rings_labels_n")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: rings, sizes
+      integer(c_size_t), value :: sizes_len
+      type(c_ptr), value :: symmetry
+      integer(c_size_t), value :: symmetry_len
+      integer(c_int) :: seams_rings_labels_n
+    end function
+
+  !> Local q4 and q6 on the cutoff shell into buffers of known length.
+    function seams_q4q6_n(sys, cutoff, typ, q4, q4_len, q6, q6_len) bind(C, name="seams_q4q6_n")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys
+      real(c_double), value :: cutoff
+      integer(c_int), value :: typ
+      type(c_ptr), value :: q4
+      integer(c_size_t), value :: q4_len
+      type(c_ptr), value :: q6
+      integer(c_size_t), value :: q6_len
+      integer(c_int) :: seams_q4q6_n
+    end function
+
+  !> CHILL+ labels into a buffer of known length.
+    function seams_chill_plus_n(sys, cutoff, typ, graph, rule, labels, labels_len, counts9) &
+        bind(C, name="seams_chill_plus_n")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys
+      real(c_double), value :: cutoff
+      integer(c_int), value :: typ, graph, rule
+      type(c_ptr), value :: labels
+      integer(c_size_t), value :: labels_len
+      type(c_ptr), value :: counts9
+      integer(c_int) :: seams_chill_plus_n
+    end function
+
+  !> Create a streaming multi-origin MSD accumulator with axial/lateral split.
+    function seams_msd_create(natoms, max_lag, origin_stride, dt, axis, out) &
+        bind(C, name="seams_msd_create")
+      import :: c_ptr, c_int, c_double, c_size_t
+      integer(c_size_t), value :: natoms, max_lag, origin_stride
+      real(c_double), value :: dt
+      type(c_ptr), value :: axis
+      type(c_ptr), intent(out) :: out
+      integer(c_int) :: seams_msd_create
+    end function
+
+  !> Free an MSD accumulator.
+    subroutine seams_msd_destroy(msd) bind(C, name="seams_msd_destroy")
+      import :: c_ptr
+      type(c_ptr), value :: msd
+    end subroutine
+
+  !> Push one frame into a streaming MSD accumulator.
+    function seams_msd_push(msd, xyz, natoms, box9, box_len) bind(C, name="seams_msd_push")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: msd, xyz
+      integer(c_size_t), value :: natoms
+      type(c_ptr), value :: box9
+      integer(c_size_t), value :: box_len
+      integer(c_int) :: seams_msd_push
+    end function
+
+  !> Read accumulated lag times and total, axial, and lateral MSD curves.
+    function seams_msd_curve(msd, lag_time, total, axial, lateral, n_origins, cap, n_lags) &
+        bind(C, name="seams_msd_curve")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: msd, lag_time, total, axial, lateral, n_origins
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: n_lags
+      integer(c_int) :: seams_msd_curve
+    end function
+
+  !> Linear Einstein diffusion fit on an MSD accumulator.
+    function seams_msd_fit(msd, t_start, t_end, d_total, d_axial, d_lateral, alpha) &
+        bind(C, name="seams_msd_fit")
+      import :: c_ptr, c_int, c_double
+      type(c_ptr), value :: msd
+      real(c_double), value :: t_start, t_end
+      real(c_double), intent(out) :: d_total, d_axial, d_lateral, alpha
+      integer(c_int) :: seams_msd_fit
+    end function
+
+  !> Create a streaming orientational correlation accumulator for C1 and C2.
+    function seams_reorient_create(n_vectors, max_lag, origin_stride, dt, out) &
+        bind(C, name="seams_reorient_create")
+      import :: c_ptr, c_int, c_double, c_size_t
+      integer(c_size_t), value :: n_vectors, max_lag, origin_stride
+      real(c_double), value :: dt
+      type(c_ptr), intent(out) :: out
+      integer(c_int) :: seams_reorient_create
+    end function
+
+  !> Free a reorientation accumulator.
+    subroutine seams_reorient_destroy(reorient) bind(C, name="seams_reorient_destroy")
+      import :: c_ptr
+      type(c_ptr), value :: reorient
+    end subroutine
+
+  !> Push one frame of molecular 3-vectors into a reorientation accumulator.
+    function seams_reorient_push(reorient, vectors, n_vectors) bind(C, name="seams_reorient_push")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: reorient, vectors
+      integer(c_size_t), value :: n_vectors
+      integer(c_int) :: seams_reorient_push
+    end function
+
+  !> Read accumulated C1(t) = <P1(u(0).u(t))> and C2(t) = <P2(u(0).u(t))>.
+    function seams_reorient_curve(reorient, lag_time, c1, c2, n_origins, cap, n_lags) &
+        bind(C, name="seams_reorient_curve")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: reorient, lag_time, c1, c2, n_origins
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: n_lags
+      integer(c_int) :: seams_reorient_curve
+    end function
+
+  !> Integrated and single-exponential reorientation times tau_1 and tau_2.
+    function seams_reorient_fit(reorient, t_start, t_end, tau1_int, tau1_exp, tau2_int, tau2_exp) &
+        bind(C, name="seams_reorient_fit")
+      import :: c_ptr, c_int, c_double
+      type(c_ptr), value :: reorient
+      real(c_double), value :: t_start, t_end
+      real(c_double), intent(out) :: tau1_int, tau1_exp, tau2_int, tau2_exp
+      integer(c_int) :: seams_reorient_fit
+    end function
+
+  !> Unwrap periodic coordinates across consecutive frames.
+    function seams_traj_unwrap_positions(xyz, nframes, natoms, boxes, nboxes, unwrapped, &
+        unwrapped_len) &
+        bind(C, name="seams_traj_unwrap_positions")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: xyz
+      integer(c_size_t), value :: nframes, natoms
+      type(c_ptr), value :: boxes
+      integer(c_size_t), value :: nboxes
+      type(c_ptr), value :: unwrapped
+      integer(c_size_t), value :: unwrapped_len
+      integer(c_int) :: seams_traj_unwrap_positions
+    end function
+
+  !> Assemble per-molecule centres and unwrap them across frames.
+    function seams_traj_unwrap_centres(xyz, nframes, natoms, boxes, nboxes, mols, mols_len, &
+        masses, masses_len, mol_ids_out, mol_ids_cap, centres_out, centres_len, n_mols) &
+        bind(C, name="seams_traj_unwrap_centres")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: xyz
+      integer(c_size_t), value :: nframes, natoms
+      type(c_ptr), value :: boxes
+      integer(c_size_t), value :: nboxes
+      type(c_ptr), value :: mols
+      integer(c_size_t), value :: mols_len
+      type(c_ptr), value :: masses
+      integer(c_size_t), value :: masses_len
+      type(c_ptr), value :: mol_ids_out
+      integer(c_size_t), value :: mol_ids_cap
+      type(c_ptr), value :: centres_out
+      integer(c_size_t), value :: centres_len
+      integer(c_size_t), intent(out) :: n_mols
+      integer(c_int) :: seams_traj_unwrap_centres
+    end function
+
+  !> PLUMED RATIONAL switching function with a C2 taper to zero.
+    function seams_switch_rational(r, r0, d0, n, m, d_on, d_max, s, dsdr) &
+        bind(C, name="seams_switch_rational")
+      import :: c_ptr, c_int, c_double
+      real(c_double), value :: r, r0, d0
+      integer(c_int), value :: n, m
+      real(c_double), value :: d_on, d_max
+      real(c_double), intent(out) :: s
+      type(c_ptr), value :: dsdr
+      integer(c_int) :: seams_switch_rational
+    end function
+
+  !> Create a smooth collective-variable workspace.
+    function seams_cv_create(r0, d0, n, m, d_on, d_max, max_ring, out) &
+        bind(C, name="seams_cv_create")
+      import :: c_ptr, c_int, c_double
+      real(c_double), value :: r0, d0
+      integer(c_int), value :: n, m
+      real(c_double), value :: d_on, d_max
+      integer(c_int), value :: max_ring
+      type(c_ptr), intent(out) :: out
+      integer(c_int) :: seams_cv_create
+    end function
+
+  !> Free a collective-variable workspace.
+    subroutine seams_cv_destroy(cv) bind(C, name="seams_cv_destroy")
+      import :: c_ptr
+      type(c_ptr), value :: cv
+    end subroutine
+
+  !> List the graph and fix the candidate rings for the next frames.
+    function seams_cv_rebuild(cv, sys, typ, atoms, n_atoms, skin) bind(C, name="seams_cv_rebuild")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: cv, sys
+      integer(c_int), value :: typ
+      type(c_ptr), value :: atoms
+      integer(c_size_t), value :: n_atoms
+      real(c_double), value :: skin
+      integer(c_int) :: seams_cv_rebuild
+    end function
+
+  !> Whether a frame needs seams_cv_rebuild() before the next value.
+    function seams_cv_needs_rebuild(cv, sys, stale) bind(C, name="seams_cv_needs_rebuild")
+      import :: c_ptr, c_int
+      type(c_ptr), value :: cv, sys
+      integer(c_int), intent(out) :: stale
+      integer(c_int) :: seams_cv_needs_rebuild
+    end function
+
+  !> Sizes of the fixed topology.
+    function seams_cv_topology(cv, n_edges, n_rings, n_pairs) bind(C, name="seams_cv_topology")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: cv
+      integer(c_size_t), intent(out) :: n_edges, n_rings, n_pairs
+      integer(c_int) :: seams_cv_topology
+    end function
+
+  !> Value and gradient of one collective variable.
+    function seams_cv_value(cv, sys, kind, arg, value, grad, grad_len) &
+        bind(C, name="seams_cv_value")
+      import :: c_ptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: cv, sys
+      integer(c_int), value :: kind, arg
+      real(c_double), intent(out) :: value
+      type(c_ptr), value :: grad
+      integer(c_size_t), value :: grad_len
+      integer(c_int) :: seams_cv_value
+    end function
+
+  !> Soft indicator of every state, with gradients on request.
+    function seams_cv_states(cv, sys, chi, chi_len, n_states, grad, grad_len) &
+        bind(C, name="seams_cv_states")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: cv, sys, chi
+      integer(c_size_t), value :: chi_len
+      integer(c_size_t), intent(out) :: n_states
+      type(c_ptr), value :: grad
+      integer(c_size_t), value :: grad_len
+      integer(c_int) :: seams_cv_states
+    end function
+
+  !> Add a soft threshold factor to a state.
+    function seams_cv_state_clause(cv, state, kind, arg, threshold, width, above) &
+        bind(C, name="seams_cv_state_clause")
+      import :: c_ptr, c_int, c_double
+      type(c_ptr), value :: cv
+      integer(c_int), value :: state, kind, arg
+      real(c_double), value :: threshold, width
+      integer(c_int), value :: above
+      integer(c_int) :: seams_cv_state_clause
+    end function
+
+  !> Run CHILL+, ring census, and H-bonds on raw and quenched frames.
+    function seams_quenched_analysis(sys, callback, user_data, cutoff, typ, graph, max_depth, &
+        oxygen_type, hydrogen_type, dist_cutoff, angle_cutoff, raw_labels, raw_labels_len, &
+        quenched_labels, quenched_labels_len, counts_raw, counts_quenched, rings_raw, &
+        rings_quenched, ring_counts_len, hbond_raw, hbond_quenched, hbond_edge_delta, &
+        ring_count_delta, class_change_count) &
+        bind(C, name="seams_quenched_analysis")
+      import :: c_ptr, c_funptr, c_int, c_double, c_size_t
+      type(c_ptr), value :: sys
+      type(c_funptr), value :: callback
+      type(c_ptr), value :: user_data
+      real(c_double), value :: cutoff
+      integer(c_int), value :: typ, graph, max_depth, oxygen_type, hydrogen_type
+      real(c_double), value :: dist_cutoff, angle_cutoff
+      type(c_ptr), value :: raw_labels
+      integer(c_size_t), value :: raw_labels_len
+      type(c_ptr), value :: quenched_labels
+      integer(c_size_t), value :: quenched_labels_len
+      type(c_ptr), value :: counts_raw, counts_quenched, rings_raw, rings_quenched
+      integer(c_size_t), value :: ring_counts_len
+      integer(c_int), intent(out) :: hbond_raw, hbond_quenched, hbond_edge_delta, &
+          ring_count_delta, class_change_count
+      integer(c_int) :: seams_quenched_analysis
+    end function
+
+  !> Primitive rings from an explicit caller-supplied CSR graph.
+    function seams_rings_from_csr(offsets, offsets_len, columns, columns_len, max_depth, &
+        geometry, out) &
+        bind(C, name="seams_rings_from_csr")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: offsets
+      integer(c_size_t), value :: offsets_len
+      type(c_ptr), value :: columns
+      integer(c_size_t), value :: columns_len
+      integer(c_int), value :: max_depth
+      type(c_ptr), value :: geometry
+      type(c_ptr), intent(out) :: out
+      integer(c_int) :: seams_rings_from_csr
+    end function
+
+  !> Hexagonal and double-diamond cages of one species.
+    function seams_cages_find(sys, cutoff, typ, graph, k, complete, out) bind(C, name="seams_cages_find")
+      import :: c_ptr, c_int, c_double
+      type(c_ptr), value :: sys
+      real(c_double), value :: cutoff
+      integer(c_int), value :: typ, graph, k, complete
+      type(c_ptr), intent(out) :: out
+      integer(c_int) :: seams_cages_find
+    end function
+
+  !> Closed cages whose ring census matches a signature.
+    function seams_cages_signature(sys, cutoff, typ, graph, spec, n_cages, n_atoms) &
+        bind(C, name="seams_cages_signature")
+      import :: c_ptr, c_int, c_double, c_char, c_size_t
+      type(c_ptr), value :: sys
+      real(c_double), value :: cutoff
+      integer(c_int), value :: typ, graph
+      character(kind=c_char), intent(in) :: spec(*)
+      integer(c_size_t), intent(out) :: n_cages, n_atoms
+      integer(c_int) :: seams_cages_signature
+    end function
+
+  !> Number of points in the frame, with a status.
+    function seams_system_natoms(sys, n) bind(C, name="seams_system_natoms")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: sys
+      integer(c_size_t), intent(out) :: n
+      integer(c_int) :: seams_system_natoms
+    end function
+
+  !> Number of neighbour rows, with a status.
+    function seams_neighbours_nrows(nb, n) bind(C, name="seams_neighbours_nrows")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: nb
+      integer(c_size_t), intent(out) :: n
+      integer(c_int) :: seams_neighbours_nrows
+    end function
+
+  !> Number of primitive rings, with a status.
+    function seams_rings_nrings(rings, n) bind(C, name="seams_rings_nrings")
+      import :: c_ptr, c_int, c_size_t
+      type(c_ptr), value :: rings
+      integer(c_size_t), intent(out) :: n
+      integer(c_int) :: seams_rings_nrings
+    end function
+
+  !> Detail of the last failing call on this thread.
+    function seams_last_error_message() bind(C, name="seams_last_error_message")
+      import :: c_ptr
+      type(c_ptr) :: seams_last_error_message
+    end function
   end interface
 
 contains

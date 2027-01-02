@@ -10,11 +10,12 @@ Extended layout, `libseams` discovery, and test suite notes complementing the ro
 | `src/seams_kinds.f90` | `seams_real`, `seams_int`, checked against C kinds |
 | `src/seams_c.f90` | `seams_c`, `bind(C)` image of `seams.h` |
 | `src/seams_support.f90` | Reference-counted handle box (internal) |
-| `src/seams.f90`, `src/seams_methods.f90` | `seams` derived-type API and submodule |
+| `src/seams.f90` | `seams`, the derived-type API: types, constants and the interface of every procedure |
+| `src/seams_methods.f90`, `src/seams_analyses.f90` | The two submodules with the procedure bodies. The second has molecules, paths, pores, local order, rings and collective variables |
 | `src/dseams_once.c` | In-process `<stdatomic.h>` CAS once-guard for feature probes (`has_chemfiles`/`has_readcon`) |
 | `seams.f90` | Single-file include wrapper; fpm and meson must not compile it alongside `src/` |
-| `test/` | `check_dseams`, `test_capi`, `test_high`, `test_hbond_lifetime`, `test_voronoi`, `test_soap`, `lang_tasks`, `test_readers`, `test_feature_query`, `test_thread_safety`, `test_no_lock_symlink` |
-| `example/`, `examples/downstream/` | Manual examples (`cubic.f90`, `minimal.f90`) and path-dependency consumer project |
+| `test/` | `check_dseams`, `test_capi`, `test_high`, `test_analyses` (every analysis against its definition), `check_interfaces.py` (`seams_c` against `seams.h`), `test_hbond_lifetime`, `test_voronoi`, `test_soap`, `lang_tasks`, `test_readers`, `test_feature_query`, `test_thread_safety`, `test_no_lock_symlink` |
+| `example/`, `examples/downstream/` | The programs that the manual shows, and a path-dependency consumer project |
 | `input/` | Trajectories copied from `seams-core` |
 | `meson.build`, `meson.options` | Standalone meson project exporting `dependency('dseams-fortran')` |
 | `docs/`, `ford.md` | User manual, FORD API coverage check, FORD settings (`build/ford`) |

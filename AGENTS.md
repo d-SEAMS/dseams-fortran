@@ -38,7 +38,7 @@ Every check must pass before work is done. Fix code under test; never skip, comm
 
 1. Update `SEAMS_CORE_REF` in `.github/workflows/ci.yml`.
 2. Add `bind(C)` interfaces in `src/seams_c.f90` matching argument order, `value` attributes, and kinds.
-3. Wrap them in `seams` (`src/seams.f90` interface, `src/seams_methods.f90` body) with `stat` and `errmsg`.
+3. Wrap them in `seams` (`src/seams.f90` interface, `src/seams_methods.f90` or `src/seams_analyses.f90` body) with `stat` and `errmsg`. `test/check_interfaces.py` compares `seams_c` with the header.
 4. Test new symbols in `test/test_capi.f90` and `test/test_high.f90`, document them for FORD (`docs/check_api_coverage.py`), and add examples to `docs/api/fortran.md` where needed.
 5. Add any new module file to `seams.f90`, `fortran_lib_src`, and the one-file custom target in `meson.build`.
 

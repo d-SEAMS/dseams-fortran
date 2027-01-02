@@ -51,6 +51,11 @@ source-dir = "test"
 main = "test_hbond_lifetime.f90"
 
 [[test]]
+name = "analyses"
+source-dir = "test"
+main = "test_analyses.f90"
+
+[[test]]
 name = "voronoi"
 source-dir = "test"
 main = "test_voronoi.f90"
@@ -123,6 +128,21 @@ main = "hbond_lifetime.f90"
 name = "voronoi_geometry_demo"
 source-dir = "example"
 main = "voronoi_geometry.f90"
+
+[[example]]
+name = "diffusion"
+source-dir = "example"
+main = "diffusion.f90"
+
+[[example]]
+name = "pore"
+source-dir = "example"
+main = "pore.f90"
+
+[[example]]
+name = "collective"
+source-dir = "example"
+main = "collective.f90"
 
 [install]
 library = true

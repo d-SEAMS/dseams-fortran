@@ -60,6 +60,31 @@ and a maximum size of 6. =frame%read= is 1-based. A negative
 =type_filter= keeps every atom. The =typ= argument of an analysis
 selects one species in the frame; 0 means every species.
 
+* Analyses
+
+A frame has a procedure for every analysis of the C API. Its result is an
+allocatable argument or a derived type with allocatable components. Atoms count
+from one. An optional =centres= or =partners= selects atoms, and a list
+without an atom is an error, except for =centres=, which then give no value.
+
+| Question | Procedures |
+|----------+------------|
+| Read a frame back or move it | =positions=, =types=, =ids=, =molecules=, =cell=, =set_positions= |
+| Order of a shell | =tetrahedral_order=, =local_structure_index=, =ql=, =soap= |
+| Cells | =voronoi=, =voronoi_radical= |
+| Bonds and rings | =hydrogen_bonds=, =ring_coverage=, =rings%winding=, =neighbours%chordless= |
+| Densities and pores | =density_profile=, =pore=, =pore_profiles=, =host_guest= |
+| Molecules | =molecule_centres=, =molecule_dipoles=, =water_vectors= |
+
+Three handles take one frame at a time: =new_displacement=,
+=new_reorientation= and =new_hbond_lifetime=. Each has =push=, =curve= and
+=fit=. =new_collective= makes the workspace for smooth collective variables.
+=unwrap_positions=, =unwrap_centres= and =orientation_order= work on arrays.
+The tutorials show
+@@rst::doc:`diffusion <../user-guide/tutorials/diffusion>`@@,
+@@rst::doc:`pores <../user-guide/tutorials/pores>`@@ and
+@@rst::doc:`collective variables <../user-guide/tutorials/collective-variables>`@@.
+
 * Populations from =CHILL+=
 
 =counts= has nine elements. Element =i= is label =i - 1=.
@@ -114,8 +139,7 @@ radial functions of both are in the
 
 =route= selects how the built-in backend takes the harmonics.
 =SEAMS_SOAP_COMPONENT= is the faster route. =SEAMS_SOAP_ANGLE= sums
-over the spherical harmonics of the library, as earlier releases did. The
-two agree to rounding. The default
+over the spherical harmonics of the library. The two agree to rounding. The default
 =SEAMS_SOAP_PROCESS= takes the route that the environment variable
 =SEAMS_SOAP= names, or the faster one. The rgdesc backend has a route of
 its own and returns =SEAMS_ERR_ARG= for the other two.
@@ -219,6 +243,6 @@ counts atoms above 0.36. The cell has no hydrogens, so =hbonds= is 0.
 =example/minimal.f90= (=fpm run --example minimal --
 input/traj/genice_sI.lammpstrj=) reads the 46-atom sI cell. The
 program checks at least 150 neighbour pairs, clathrate
-=counts(5) == 46=, 48 five-rings, 54 six-rings, and a q6 mean above
+~counts(5) == 46~, 48 five-rings, 54 six-rings, and a q6 mean above
 0.5. It prints =fortran example ok=. =frame%signature("512", ...)=
 on that cell returns 2 cages and 40 atoms.
