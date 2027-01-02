@@ -2,10 +2,25 @@
 
 `dseams` is the fpm package for the [d-SEAMS](https://dseams.info) C API
 (`libseams`, header `include/seams.h` in
-[seams-core](https://github.com/d-SEAMS/seams-core)). It labels ice and
-clathrate structures (CHILL, CHILL+) and computes Steinhardt order
-parameters, rings, cages, RDFs and related analyses on frames held in
-Fortran arrays.
+[seams-core](https://github.com/d-SEAMS/seams-core)). It names ice and
+hydrates, counts rings and cages, and measures local order, diffusion, pores
+and smooth collective variables on frames held in Fortran arrays.
+
+```fortran
+program order
+  use seams
+  implicit none
+  type(seams_frame) :: frame
+  real(seams_real) :: xyz(3, 500), box(9)
+  real(seams_real), allocatable :: q(:)
+  box = [0, 0, 0, 20, 20, 20, 0, 0, 0]        ! origin, edges and tilts, angstrom
+  call random_number(xyz)
+  frame = new_frame()
+  call frame%set_frame(20*xyz, box)
+  call frame%tetrahedral_order(q)             ! one value for each atom
+  print "(a, f5.2)", "mean order", sum(q)/size(q)
+end program order
+```
 
 `seams` is the module programs use. `seams_c` is the `iso_c_binding`
 image of `include/seams.h`. Kinds are `seams_real` (`real64`) and
@@ -29,8 +44,9 @@ meson install -C build
 That installs `libseams.so` and `seams.pc` under `$PREFIX/lib`.
 
 For the development build, use the engine revision in the CI workflow.
-Every engine links rgsafemath. Building the bundled copy needs Cargo and
-Rust 1.89 or newer. With `seams.pc` on `PKG_CONFIG_PATH`, check the
+Every engine links rgsafemath. Building the bundled rgsafemath, linkcell
+and minimage needs Cargo and Rust 1.91.1 or newer.
+With `seams.pc` on `PKG_CONFIG_PATH`, check the
 linked version with `pkg-config --variable=rgsafemath_version seams`.
 Use `SEAMS_PRODUCT=dot2 SEAMS_SUM=neumaier` before launching a program
 to select compensated dot products and sums.

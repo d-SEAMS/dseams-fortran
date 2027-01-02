@@ -46,6 +46,9 @@ module seams
   integer(seams_int), public, parameter :: SEAMS_GRAPH_MUTUAL = 1_seams_int
   !> Cage graph of mutual seeds and union completions.
   integer(seams_int), public, parameter :: SEAMS_GRAPH_SEEDED = 2_seams_int
+  integer(seams_int), public, parameter :: SEAMS_SOAP_PROCESS = 0_seams_int
+  integer(seams_int), public, parameter :: SEAMS_SOAP_COMPONENT = 1_seams_int
+  integer(seams_int), public, parameter :: SEAMS_SOAP_ANGLE = 2_seams_int
   !> CHILL cubic ice. Population counts use this index plus one.
   integer(seams_int), public, parameter :: SEAMS_LABEL_CUBIC = 0_seams_int
   !> CHILL hexagonal ice.
@@ -73,6 +76,28 @@ module seams
   !> Both cages.
   integer(seams_int), public, parameter :: SEAMS_CAGE_BOTH = 3_seams_int
 
+  !> Number of rings of a size. A size of zero takes every one.
+  integer(seams_int), public, parameter :: SEAMS_CV_RING_COUNT = 0_seams_int
+  !> Number of atoms on rings of a size.
+  integer(seams_int), public, parameter :: SEAMS_CV_RING_ATOMS = 1_seams_int
+  !> Pairs of hexagons that face each other as in a hexagonal cage.
+  integer(seams_int), public, parameter :: SEAMS_CV_HEX_BASAL_PAIRS = 2_seams_int
+  !> Squared radius of gyration. An argument of -1 weights every atom alike, and a ring
+  !! size weights an atom by how far it belongs to such rings.
+  integer(seams_int), public, parameter :: SEAMS_CV_GYRATION_RG2 = 3_seams_int
+  !> Volume of the ellipsoid with the same gyration tensor.
+  integer(seams_int), public, parameter :: SEAMS_CV_GYRATION_VOLUME = 4_seams_int
+  !> A state of seams_collective, by its number.
+  integer(seams_int), public, parameter :: SEAMS_CV_STATE = 5_seams_int
+  !> Sum of the pairwise products of the eigenvalues of the gyration tensor.
+  integer(seams_int), public, parameter :: SEAMS_CV_GYRATION_E2 = 6_seams_int
+  !> Pairs of equal rings of a size that stack into a prism.
+  integer(seams_int), public, parameter :: SEAMS_CV_PRISM_STACKS = 7_seams_int
+  !> Number of atoms with a cage label, such as SEAMS_CAGE_HEX.
+  integer(seams_int), public, parameter :: SEAMS_CV_CAGE_LABEL = 8_seams_int
+  !> Hexagons around the waist of a double-diamond cage.
+  integer(seams_int), public, parameter :: SEAMS_CV_EQUATOR_COUNT = 9_seams_int
+
   !> One frame. The finalizer frees the C frame.
   type, public :: seams_frame
     private
@@ -89,6 +114,7 @@ module seams
     procedure, public :: ql => frame_ql
     procedure, public :: steinhardt => frame_steinhardt
     procedure, public :: q6bar => frame_q6bar
+    procedure, public :: soap => frame_soap
     procedure, public :: neighbours => frame_neighbours
     procedure, public :: knn => frame_knn
     procedure, public :: rings => frame_rings
@@ -109,6 +135,27 @@ module seams
     procedure, public :: site_kinds => frame_site_kinds
     procedure, public :: symmetry => frame_symmetry
     procedure, public :: brine => frame_brine
+    procedure, public :: positions => frame_positions
+    procedure, public :: types => frame_types
+    procedure, public :: ids => frame_ids
+    procedure, public :: molecules => frame_molecules
+    procedure, public :: cell => frame_cell
+    procedure, public :: set_positions => frame_set_positions
+    procedure, public :: set_molecules => frame_set_molecules
+    procedure, public :: stage_positions => frame_stage_positions
+    procedure, public :: set_hydrogen_frame => frame_set_hydrogen_frame
+    procedure, public :: tetrahedral_order => frame_tetrahedral_order
+    procedure, public :: local_structure_index => frame_local_structure_index
+    procedure, public :: hydrogen_bonds => frame_hydrogen_bonds
+    procedure, public :: voronoi_radical => frame_voronoi_radical
+    procedure, public :: ring_coverage => frame_ring_coverage
+    procedure, public :: density_profile => frame_density_profile
+    procedure, public :: pore => frame_pore
+    procedure, public :: pore_profiles => frame_pore_profiles
+    procedure, public :: host_guest => frame_host_guest
+    procedure, public :: molecule_centres => frame_molecule_centres
+    procedure, public :: molecule_dipoles => frame_molecule_dipoles
+    procedure, public :: water_vectors => frame_water_vectors
     final :: frame_final
   end type seams_frame
 
@@ -142,6 +189,111 @@ module seams
     real(seams_real), allocatable :: vertex_offsets(:,:)
   end type seams_voronoi_geometry
 
+  !> One hydrogen bond. Atoms are one-based places in the frame.
+  type, public :: seams_hydrogen_bond
+    integer(seams_int) :: donor, acceptor, hydrogen
+    !> Distance from donor to acceptor, angstrom.
+    real(seams_real) :: distance
+    !> Angle at the acceptor between donor and hydrogen, degrees.
+    real(seams_real) :: angle
+  end type seams_hydrogen_bond
+
+  !> Directions of water molecules, one column for each.
+  type, public :: seams_water_vectors
+    integer(seams_int), allocatable :: molecules(:)
+    !> From the oxygen to the middle of its hydrogens, angstrom, and with length one.
+    real(seams_real), allocatable :: oh_mid(:, :), bisector(:, :)
+    !> From the first hydrogen to the second, angstrom, and with length one.
+    real(seams_real), allocatable :: hh(:, :), hh_unit(:, :)
+  end type seams_water_vectors
+
+  !> Density in the bins of one coordinate: the middle of each bin, atoms and
+  !! mass per cubic angstrom, and the volume of each bin.
+  type, public :: seams_profile
+    real(seams_real), allocatable :: coordinate(:), number(:), mass(:), volume(:)
+  end type seams_profile
+
+  !> Density around and along a pore.
+  type, public :: seams_pore_profiles
+    !> Against the distance from the axis in angstrom, the angle about it from
+    !! -pi to pi, and the fractional coordinate along it.
+    type(seams_profile) :: radial, azimuthal, axial
+  end type seams_pore_profiles
+
+  !> Axis and centre of a pore.
+  type, public :: seams_pore
+    !> Unit vector along the pore, and a point on it in angstrom.
+    real(seams_real) :: axis(3) = 0.0_seams_real, centre(3) = 0.0_seams_real
+    !> The same point in fractional coordinates.
+    real(seams_real) :: fractional_centre(3) = 0.0_seams_real
+    !> The edge of the cell that the axis follows, 1 to 3.
+    integer(seams_int) :: edge = 0_seams_int
+  end type seams_pore
+
+  !> The surroundings of every guest in a framework.
+  type, public :: seams_host_guest
+    !> One-based places of the guests, and of the framework atom next to each.
+    !! The latter is zero in a frame without a framework.
+    integer(seams_int), allocatable :: guests(:), nearest(:)
+    !> Distance to that atom, angstrom.
+    real(seams_real), allocatable :: distance(:)
+    !> Framework species, and contacts of shape (species, guests).
+    integer(seams_int), allocatable :: types(:), contacts(:, :)
+  end type seams_host_guest
+
+  !> Mean-squared displacement, one frame at a time. Assignment shares it.
+  type, public :: seams_displacement
+    private
+    type(handle_box), pointer :: box => null()
+  contains
+    procedure, public :: push => displacement_push
+    procedure, public :: curve => displacement_curve
+    procedure, public :: fit => displacement_fit
+    procedure, public :: close => displacement_close
+    final :: displacement_final
+  end type seams_displacement
+
+  !> Decay of molecular directions, one frame at a time. Assignment shares it.
+  type, public :: seams_reorientation
+    private
+    type(handle_box), pointer :: box => null()
+  contains
+    procedure, public :: push => reorientation_push
+    procedure, public :: curve => reorientation_curve
+    procedure, public :: fit => reorientation_fit
+    procedure, public :: close => reorientation_close
+    final :: reorientation_final
+  end type seams_reorientation
+
+  !> Weight of a bond that falls smoothly from one to zero.
+  !!
+  !! With x = (r - d0) / r0 the weight is (1 - x**n) / (1 - x**m) past d0 and one
+  !! before it. A factor between d_on and d_max takes it to zero. The defaults
+  !! suit the oxygens of water. m = 0 stands for 2 n.
+  type, public :: seams_switch
+    real(seams_real) :: r0 = 0.5_seams_real, d0 = 3.0_seams_real
+    integer(seams_int) :: n = 6_seams_int, m = 0_seams_int
+    real(seams_real) :: d_on = 3.5_seams_real, d_max = 4.0_seams_real
+  contains
+    procedure, public :: value => switch_value
+  end type seams_switch
+
+  !> Smooth collective variables of one selection, kept from frame to frame.
+  !! Assignment shares the workspace.
+  type, public :: seams_collective
+    private
+    type(handle_box), pointer :: box => null()
+  contains
+    procedure, public :: rebuild => collective_rebuild
+    procedure, public :: needs_rebuild => collective_needs_rebuild
+    procedure, public :: topology => collective_topology
+    procedure, public :: value => collective_value
+    procedure, public :: add_clause => collective_add_clause
+    procedure, public :: states => collective_states
+    procedure, public :: close => collective_close
+    final :: collective_final
+  end type seams_collective
+
   !> Cutoff or neighbour graph. `offsets` and `columns` allocate copies.
   type, public :: seams_neighbours
     private
@@ -150,6 +302,7 @@ module seams
     procedure, public :: count => neighbour_count
     procedure, public :: offsets => neighbour_offsets
     procedure, public :: columns => neighbour_columns
+    procedure, public :: chordless => neighbour_chordless
     procedure, public :: close => neighbour_close
     final :: neighbour_final
   end type seams_neighbours
@@ -166,6 +319,7 @@ module seams
     procedure, public :: sizes => ring_sizes
     procedure, public :: symmetry => ring_symmetry
     procedure, public :: vertices => ring_vertices
+    procedure, public :: winding => ring_winding
     procedure, public :: close => ring_close
     final :: ring_final
   end type seams_rings
@@ -211,6 +365,18 @@ module seams
   public :: new_frame
   !> Create a streaming hydrogen-bond lifetime accumulator.
   public :: new_hbond_lifetime
+  !> Create a mean-squared displacement accumulator.
+  public :: new_displacement
+  !> Create an accumulator for the decay of molecular directions.
+  public :: new_reorientation
+  !> Create a workspace for smooth collective variables.
+  public :: new_collective
+  !> Path of every atom across the boundaries of the cell.
+  public :: unwrap_positions
+  !> Path of the centre of every molecule.
+  public :: unwrap_centres
+  !> How well vectors align with an axis.
+  public :: orientation_order
   !> Library version text.
   public :: version_text
   !> Set the OpenMP width. Zero restores the default.
@@ -239,6 +405,9 @@ module seams
     module procedure cage_assign
     module procedure topo_assign
     module procedure brine_assign
+    module procedure displacement_assign
+    module procedure reorientation_assign
+    module procedure collective_assign
   end interface
 
   interface
@@ -453,6 +622,26 @@ module seams
       character(len=:), allocatable, intent(out), optional :: errmsg
     end subroutine
 
+    !> SOAP power spectra. `values(:, i)` belongs to atom `i`. `n_max` radial
+    !! functions and `l_max` default to 4, `cutoff` to 3.5 and `sigma`, the width of
+    !! the Gaussians, to 0.5 angstroms. `jacobian(k, j, p, i)` is the derivative of
+    !! `values(p, i)` by coordinate `k` of atom `j`. It needs a libseams built with
+    !! rgdesc. Any other refuses it with `SEAMS_ERR_ARG`. `route` is
+    !! `SEAMS_SOAP_COMPONENT`, the faster one, or `SEAMS_SOAP_ANGLE`, which sums
+    !! over the spherical harmonics of the library. The two agree to rounding. The default `SEAMS_SOAP_PROCESS` takes the route the
+    !! environment variable `SEAMS_SOAP` names, or the faster one.
+    module subroutine frame_soap(self, values, jacobian, n_max, l_max, cutoff, sigma, stat, &
+        errmsg, route)
+      class(seams_frame), intent(inout) :: self
+      real(seams_real), allocatable, intent(out) :: values(:, :)
+      real(seams_real), allocatable, intent(out), optional :: jacobian(:, :, :, :)
+      integer(seams_int), intent(in), optional :: n_max, l_max
+      real(seams_real), intent(in), optional :: cutoff, sigma
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+      integer(seams_int), intent(in), optional :: route
+    end subroutine
+
     module function frame_neighbours(self, cutoff, typ, graph, stat, errmsg) result(list)
       class(seams_frame), intent(inout) :: self
       type(seams_neighbours) :: list
@@ -496,7 +685,7 @@ module seams
     end function
 
     !> `spec` is a census such as "512" or a name such as "hc".
-    module subroutine frame_signature(self, spec, n_cages, n_atoms, cutoff, typ, graph, stat, errmsg)
+    module subroutine frame_signature(self, spec, n_cages, n_atoms, cutoff, typ, graph, stat, errmsg, edges)
       class(seams_frame), intent(inout) :: self
       character(len=*), intent(in) :: spec
       integer(seams_int), intent(out) :: n_cages, n_atoms
@@ -504,6 +693,9 @@ module seams
       integer(seams_int), intent(in), optional :: typ, graph
       integer(seams_int), intent(out), optional :: stat
       character(len=:), allocatable, intent(out), optional :: errmsg
+      !> Shortest and longest edge of a face, for a census such as "512". Without it the
+      !! range of water applies, 2.65 to 3.15 angstrom. A name such as "hc" has no range.
+      real(seams_real), intent(in), optional :: edges(2)
     end subroutine
 
     module subroutine frame_rdf(self, r, g, volume, rmax, bins, type_i, type_j, count, stat, errmsg)
@@ -771,6 +963,448 @@ module seams
       integer(seams_int), intent(out), optional :: stat
       character(len=:), allocatable, intent(out), optional :: errmsg
     end subroutine
+
+    !> Coordinates of the frame, shape (3, n), angstrom.
+    module subroutine frame_positions(self, xyz, stat, errmsg)
+      class(seams_frame), intent(in) :: self
+      real(seams_real), allocatable, target, intent(out) :: xyz(:, :)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Species of every atom, in stored order.
+    module subroutine frame_types(self, types, stat, errmsg)
+      class(seams_frame), intent(in) :: self
+      integer(seams_int), allocatable, target, intent(out) :: types(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Id of every atom, in stored order.
+    module subroutine frame_ids(self, ids, stat, errmsg)
+      class(seams_frame), intent(in) :: self
+      integer(seams_int), allocatable, intent(out) :: ids(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Molecule of every atom, in stored order.
+    module subroutine frame_molecules(self, molecules, stat, errmsg)
+      class(seams_frame), intent(in) :: self
+      integer(seams_int), allocatable, target, intent(out) :: molecules(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> The cell: origin, edges, then the tilts xy, xz and yz.
+    module subroutine frame_cell(self, box, stat, errmsg)
+      class(seams_frame), intent(in) :: self
+      real(seams_real), target, intent(out) :: box(9)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Move the atoms, and change the cell when `box` is present. Types and ids
+    !! stay. A failed call leaves the frame as it was.
+    module subroutine frame_set_positions(self, xyz, box, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      real(seams_real), contiguous, target, intent(in) :: xyz(:, :)
+      real(seams_real), target, intent(in), optional :: box(9)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Name the molecule of every atom.
+    module subroutine frame_set_molecules(self, molecules, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      integer(seams_int), contiguous, target, intent(in) :: molecules(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Keep a second copy of the atoms, about 72 bytes for each, so that
+    !! `set_positions` reads its input once.
+    module subroutine frame_stage_positions(self, enable, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      logical, intent(in) :: enable
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Store heavy atoms and hydrogens that come as two arrays. The hydrogens
+    !! follow the heavy atoms in the frame.
+    module subroutine frame_set_hydrogen_frame(self, heavy_xyz, heavy_types, hydrogen_xyz, &
+        hydrogen_types, box, heavy_ids, heavy_molecules, hydrogen_ids, hydrogen_molecules, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      real(seams_real), contiguous, target, intent(in) :: heavy_xyz(:, :), hydrogen_xyz(:, :)
+      integer(seams_int), intent(in) :: heavy_types(:), hydrogen_types(:)
+      real(seams_real), target, intent(in) :: box(9)
+      integer(seams_int), intent(in), optional :: heavy_ids(:), heavy_molecules(:)
+      integer(seams_int), intent(in), optional :: hydrogen_ids(:), hydrogen_molecules(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Tetrahedral order of Errington and Debenedetti, one value for each centre.
+    !! Without `cutoff` the shell is the four nearest partners, and with it every
+    !! partner up to that distance. A centre with fewer than four has NaN.
+    module subroutine frame_tetrahedral_order(self, q, cutoff, centres, partners, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      real(seams_real), allocatable, target, intent(out) :: q(:)
+      real(seams_real), intent(in), optional :: cutoff
+      integer(seams_int), intent(in), optional :: centres(:), partners(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Local structure index of Shiratani and Sasai, one value for each centre.
+    !! The cutoff is 3.7 angstrom unless it is given.
+    module subroutine frame_local_structure_index(self, lsi, cutoff, centres, partners, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      real(seams_real), allocatable, target, intent(out) :: lsi(:)
+      real(seams_real), intent(in), optional :: cutoff
+      integer(seams_int), intent(in), optional :: centres(:), partners(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Every hydrogen bond, ordered by donor, acceptor and hydrogen.
+    module subroutine frame_hydrogen_bonds(self, bonds, cutoff, oxygen_type, hydrogen_type, dist, &
+        angle, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      type(seams_hydrogen_bond), allocatable, intent(out) :: bonds(:)
+      real(seams_real), intent(in), optional :: cutoff, dist, angle
+      integer(seams_int), intent(in), optional :: oxygen_type, hydrogen_type
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Radical cells. A point belongs to the atom for which the squared distance
+    !! less the squared radius is least.
+    module subroutine frame_voronoi_radical(self, cells, radii, seed_radius, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      type(seams_voronoi_geometry), intent(out) :: cells
+      real(seams_real), contiguous, target, intent(in) :: radii(:)
+      real(seams_real), intent(in), optional :: seed_radius
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Area that the primitive rings cover on each face of the cell, square
+    !! angstrom. Rings have up to `max_depth` members, at most six.
+    module subroutine frame_ring_coverage(self, xy, xz, yz, cutoff, typ, max_depth, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      real(seams_real), intent(out) :: xy, xz, yz
+      real(seams_real), intent(in), optional :: cutoff
+      integer(seams_int), intent(in), optional :: typ, max_depth
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Density along an edge of the cell, 1 to 3, or along a direction. The
+    !! coordinate is fractional, and the first bin starts at `origin`.
+    module subroutine frame_density_profile(self, profile, bins, edge, direction, origin, masses, typ, &
+        stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      type(seams_profile), target, intent(out) :: profile
+      integer(seams_int), intent(in), optional :: bins, edge, typ
+      real(seams_real), target, intent(in), optional :: direction(3)
+      real(seams_real), intent(in), optional :: origin, masses(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Axis and centre of a pore. It follows the longest edge of the cell unless
+    !! `edge` or a parallel `direction` is given, and runs through the periodic
+    !! centroid of `framework_type` unless a fractional `centre` is given.
+    module subroutine frame_pore(self, pore, edge, direction, centre, framework_type, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      type(seams_pore), target, intent(out) :: pore
+      integer(seams_int), intent(in), optional :: edge, framework_type
+      real(seams_real), target, intent(in), optional :: direction(3), centre(3)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Density around and along a pore. `bins` are the numbers of radial, azimuthal
+    !! and axial bins. `r_max` is the outer radius, and zero covers the whole face.
+    !! The pore is placed as by `pore`.
+    module subroutine frame_pore_profiles(self, profiles, bins, r_max, typ, origin, masses, edge, &
+        direction, centre, framework_type, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      type(seams_pore_profiles), target, intent(out) :: profiles
+      integer(seams_int), intent(in), optional :: bins(3), typ, edge, framework_type
+      real(seams_real), intent(in), optional :: r_max, origin, masses(:)
+      real(seams_real), target, intent(in), optional :: direction(3), centre(3)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> The framework atom next to every guest, and its contacts by species. A
+    !! framework type of zero takes every species but the guest's.
+    module subroutine frame_host_guest(self, found, guest_type, framework_type, cutoff, stat, errmsg)
+      class(seams_frame), intent(inout) :: self
+      type(seams_host_guest), target, intent(out) :: found
+      integer(seams_int), intent(in) :: guest_type
+      integer(seams_int), intent(in), optional :: framework_type
+      real(seams_real), intent(in), optional :: cutoff
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Centre of every molecule, with its atoms put together across the cell.
+    !! `ids` names the molecules in place of the stored ones.
+    module subroutine frame_molecule_centres(self, molecules, centres, masses, ids, stat, errmsg)
+      class(seams_frame), intent(in) :: self
+      integer(seams_int), allocatable, target, intent(out) :: molecules(:)
+      real(seams_real), allocatable, target, intent(out) :: centres(:, :)
+      real(seams_real), intent(in), optional :: masses(:)
+      integer(seams_int), intent(in), optional :: ids(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Dipole of every molecule, and its direction. Without `charges` the vector is
+    !! the mean from the first atom of a molecule to the others.
+    module subroutine frame_molecule_dipoles(self, molecules, dipoles, directions, charges, ids, stat, errmsg)
+      class(seams_frame), intent(in) :: self
+      integer(seams_int), allocatable, target, intent(out) :: molecules(:)
+      real(seams_real), allocatable, target, intent(out) :: dipoles(:, :), directions(:, :)
+      real(seams_real), intent(in), optional :: charges(:)
+      integer(seams_int), intent(in), optional :: ids(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Bisector and hydrogen line of every water. The types are 1 and 2 unless given.
+    module subroutine frame_water_vectors(self, water, oxygen_type, hydrogen_type, stat, errmsg)
+      class(seams_frame), intent(in) :: self
+      type(seams_water_vectors), target, intent(out) :: water
+      integer(seams_int), intent(in), optional :: oxygen_type, hydrogen_type
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Cells that each ring crosses along an edge, 1 to 3, with the sign of its
+    !! sense, and whether the ring closes without crossing any.
+    module subroutine ring_winding(self, edge, winding, contractible, stat, errmsg)
+      class(seams_rings), intent(in) :: self
+      integer(seams_int), intent(in) :: edge
+      integer(seams_int), allocatable, target, intent(out) :: winding(:)
+      logical, allocatable, intent(out), optional :: contractible(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Cycles of `length` atoms without a shortcut, one column for each, and the
+    !! number of cycles through every atom.
+    module subroutine neighbour_chordless(self, length, cycles, per_atom, stat, errmsg)
+      class(seams_neighbours), intent(in) :: self
+      integer(seams_int), intent(in) :: length
+      integer(seams_int), allocatable, target, intent(out) :: cycles(:, :)
+      integer(seams_int), allocatable, target, intent(out), optional :: per_atom(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Displacement of `n` particles. `dt` is the time from frame to frame, a zero
+    !! `max_lag` keeps every lag, and `axis` splits the displacement.
+    module function new_displacement(n, dt, max_lag, origin_stride, axis, stat, errmsg) result(self)
+      integer(seams_int), intent(in) :: n
+      real(seams_real), intent(in), optional :: dt
+      integer(seams_int), intent(in), optional :: max_lag, origin_stride
+      real(seams_real), intent(in), optional :: axis(3)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+      type(seams_displacement) :: self
+    end function
+
+    !> Add the next frame. With `box` the positions may be wrapped.
+    module subroutine displacement_push(self, xyz, box, stat, errmsg)
+      class(seams_displacement), intent(inout) :: self
+      real(seams_real), contiguous, target, intent(in) :: xyz(:, :)
+      real(seams_real), target, intent(in), optional :: box(9)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Displacement against time, in three dimensions, along the axis and across it,
+    !! square angstrom.
+    module subroutine displacement_curve(self, time, total, axial, lateral, origins, stat, errmsg)
+      class(seams_displacement), intent(in) :: self
+      real(seams_real), allocatable, target, intent(out) :: time(:), total(:), axial(:), lateral(:)
+      integer(c_size_t), allocatable, target, intent(out), optional :: origins(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Diffusion coefficients from a straight line between two times, and the
+    !! exponent of time. Without times the fit takes a tenth to a half of the curve.
+    module subroutine displacement_fit(self, total, axial, lateral, exponent, t_start, t_end, stat, errmsg)
+      class(seams_displacement), intent(in) :: self
+      real(seams_real), intent(out) :: total
+      real(seams_real), intent(out), optional :: axial, lateral, exponent
+      real(seams_real), intent(in), optional :: t_start, t_end
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Decay of `n` directions. The arguments are as for new_displacement.
+    module function new_reorientation(n, dt, max_lag, origin_stride, stat, errmsg) result(self)
+      integer(seams_int), intent(in) :: n
+      real(seams_real), intent(in), optional :: dt
+      integer(seams_int), intent(in), optional :: max_lag, origin_stride
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+      type(seams_reorientation) :: self
+    end function
+
+    !> Add the directions of the next frame, shape (3, n).
+    module subroutine reorientation_push(self, vectors, stat, errmsg)
+      class(seams_reorientation), intent(inout) :: self
+      real(seams_real), contiguous, target, intent(in) :: vectors(:, :)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Mean cosine of the angle turned by, and its second Legendre polynomial.
+    module subroutine reorientation_curve(self, time, c1, c2, origins, stat, errmsg)
+      class(seams_reorientation), intent(in) :: self
+      real(seams_real), allocatable, target, intent(out) :: time(:), c1(:), c2(:)
+      integer(c_size_t), allocatable, target, intent(out), optional :: origins(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Integral of each correlation up to where it first reaches zero, and the decay
+    !! time of one exponential through it, which is NaN for a curve that does not decay.
+    module subroutine reorientation_fit(self, c1_integral, c1_exponential, c2_integral, &
+        c2_exponential, t_start, t_end, stat, errmsg)
+      class(seams_reorientation), intent(in) :: self
+      real(seams_real), intent(out) :: c1_integral, c1_exponential, c2_integral, c2_exponential
+      real(seams_real), intent(in), optional :: t_start, t_end
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Path of every atom across the boundaries of the cell. `xyz` has shape
+    !! (3, n, frames), and `boxes` one column of nine numbers, or one for each frame.
+    module subroutine unwrap_positions(xyz, boxes, unwrapped, stat, errmsg)
+      real(seams_real), contiguous, target, intent(in) :: xyz(:, :, :), boxes(:, :)
+      real(seams_real), allocatable, target, intent(out) :: unwrapped(:, :, :)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Path of the centre of every molecule, shape (3, molecules, frames). `ids` has
+    !! the molecule of each atom.
+    module subroutine unwrap_centres(xyz, boxes, ids, molecules, centres, masses, stat, errmsg)
+      real(seams_real), contiguous, target, intent(in) :: xyz(:, :, :), boxes(:, :)
+      integer(seams_int), intent(in) :: ids(:)
+      integer(seams_int), allocatable, target, intent(out) :: molecules(:)
+      real(seams_real), allocatable, target, intent(out) :: centres(:, :, :)
+      real(seams_real), intent(in), optional :: masses(:)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Cosine of the angle between each vector and an axis, its second Legendre
+    !! polynomial, and the mean of both.
+    module subroutine orientation_order(vectors, axis, cos_theta, p2, mean_p1, mean_p2, stat, errmsg)
+      real(seams_real), contiguous, target, intent(in) :: vectors(:, :)
+      real(seams_real), target, intent(in) :: axis(3)
+      real(seams_real), allocatable, target, intent(out) :: cos_theta(:), p2(:)
+      real(seams_real), intent(out), optional :: mean_p1, mean_p2
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Weight at the distance `r`, angstrom, and its slope.
+    module subroutine switch_value(self, r, weight, slope, stat, errmsg)
+      class(seams_switch), intent(in) :: self
+      real(seams_real), intent(in) :: r
+      real(seams_real), intent(out) :: weight
+      real(seams_real), target, intent(out), optional :: slope
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Workspace for rings of up to `max_ring` members, from 3 to 10.
+    module function new_collective(bond, max_ring, stat, errmsg) result(self)
+      type(seams_switch), intent(in), optional :: bond
+      integer(seams_int), intent(in), optional :: max_ring
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+      type(seams_collective) :: self
+    end function
+
+    !> List the bonds and candidate rings of a frame. The lists stay right until an
+    !! atom has moved by half of `skin`, which is 0.5 angstrom unless given.
+    module subroutine collective_rebuild(self, frame, typ, atoms, skin, stat, errmsg)
+      class(seams_collective), intent(inout) :: self
+      class(seams_frame), intent(in) :: frame
+      integer(seams_int), intent(in), optional :: typ, atoms(:)
+      real(seams_real), intent(in), optional :: skin
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Whether the lists no longer fit a frame.
+    module function collective_needs_rebuild(self, frame, stat, errmsg) result(stale)
+      class(seams_collective), intent(in) :: self
+      class(seams_frame), intent(in) :: frame
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+      logical :: stale
+    end function
+
+    !> Numbers of listed bonds, candidate rings and candidate pairs of hexagons.
+    module subroutine collective_topology(self, bonds, rings, hexagon_pairs, stat, errmsg)
+      class(seams_collective), intent(in) :: self
+      integer(seams_int), intent(out) :: bonds
+      integer(seams_int), intent(out), optional :: rings, hexagon_pairs
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> A variable such as SEAMS_CV_RING_COUNT, and its derivative by the coordinates,
+    !! shape (3, n). `arg` is the ring size, the weight, the label or the state.
+    module subroutine collective_value(self, frame, kind, value, arg, gradient, stat, errmsg)
+      class(seams_collective), intent(inout) :: self
+      class(seams_frame), intent(in) :: frame
+      integer(seams_int), intent(in) :: kind
+      real(seams_real), intent(out) :: value
+      integer(seams_int), intent(in), optional :: arg
+      real(seams_real), allocatable, target, intent(out), optional :: gradient(:, :)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> Add a condition to a state. A state is the product of its conditions. Zero opens
+    !! a new state, and `state` returns its number. The condition rises from zero to one
+    !! as the variable passes `threshold`, over about `width`, or falls when `above` is
+    !! false. A condition on SEAMS_CV_STATE with zero width reads an earlier state.
+    module subroutine collective_add_clause(self, state, kind, threshold, width, arg, above, stat, errmsg)
+      class(seams_collective), intent(inout) :: self
+      integer(seams_int), intent(inout) :: state
+      integer(seams_int), intent(in) :: kind
+      real(seams_real), intent(in) :: threshold, width
+      integer(seams_int), intent(in), optional :: arg
+      logical, intent(in), optional :: above
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
+
+    !> How far the frame lies in each state, from zero to one, and the derivatives by
+    !! the coordinates, shape (3, n, states).
+    module subroutine collective_states(self, frame, values, gradients, stat, errmsg)
+      class(seams_collective), intent(inout) :: self
+      class(seams_frame), intent(in) :: frame
+      real(seams_real), allocatable, target, intent(out) :: values(:)
+      real(seams_real), allocatable, target, intent(out), optional :: gradients(:, :, :)
+      integer(seams_int), intent(out), optional :: stat
+      character(len=:), allocatable, intent(out), optional :: errmsg
+    end subroutine
   end interface
 
 contains
@@ -916,4 +1550,61 @@ contains
     class(seams_hbond_lifetime), intent(inout) :: self
     call handle_release(self%box)
   end subroutine hbond_lifetime_close
+
+  !> Share the handle of `rhs`.
+  subroutine displacement_assign(lhs, rhs)
+    type(seams_displacement), intent(inout) :: lhs
+    type(seams_displacement), intent(in) :: rhs
+    call handle_share(lhs%box, rhs%box)
+  end subroutine displacement_assign
+
+  !> Drop this owner. The last one frees the C object.
+  subroutine displacement_final(self)
+    type(seams_displacement), intent(inout) :: self
+    call handle_release(self%box)
+  end subroutine displacement_final
+
+  !> Release the handle now.
+  subroutine displacement_close(self)
+    class(seams_displacement), intent(inout) :: self
+    call handle_release(self%box)
+  end subroutine displacement_close
+
+  !> Share the handle of `rhs`.
+  subroutine reorientation_assign(lhs, rhs)
+    type(seams_reorientation), intent(inout) :: lhs
+    type(seams_reorientation), intent(in) :: rhs
+    call handle_share(lhs%box, rhs%box)
+  end subroutine reorientation_assign
+
+  !> Drop this owner. The last one frees the C object.
+  subroutine reorientation_final(self)
+    type(seams_reorientation), intent(inout) :: self
+    call handle_release(self%box)
+  end subroutine reorientation_final
+
+  !> Release the handle now.
+  subroutine reorientation_close(self)
+    class(seams_reorientation), intent(inout) :: self
+    call handle_release(self%box)
+  end subroutine reorientation_close
+
+  !> Share the handle of `rhs`.
+  subroutine collective_assign(lhs, rhs)
+    type(seams_collective), intent(inout) :: lhs
+    type(seams_collective), intent(in) :: rhs
+    call handle_share(lhs%box, rhs%box)
+  end subroutine collective_assign
+
+  !> Drop this owner. The last one frees the C object.
+  subroutine collective_final(self)
+    type(seams_collective), intent(inout) :: self
+    call handle_release(self%box)
+  end subroutine collective_final
+
+  !> Release the handle now.
+  subroutine collective_close(self)
+    class(seams_collective), intent(inout) :: self
+    call handle_release(self%box)
+  end subroutine collective_close
 end module seams

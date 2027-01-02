@@ -16,6 +16,7 @@ project(
   meson_version: '>=1.1.0',
   default_options: ['warning_level=1'],
 )
+fs = import('fs')
 
 # Every engine links rgsafemath, so this option has nothing left to choose.
 if get_option('with_rgsafemath').disabled()
@@ -44,6 +45,7 @@ fortran_lib_src = files(
   'src/seams_support.f90',
   'src/seams.f90',
   'src/seams_methods.f90',
+  'src/seams_analyses.f90',
 )
 
 # has_chemfiles and has_readcon each run their probe behind an
@@ -133,6 +135,14 @@ if not meson.is_subproject()
   )
   test('fortran_hbond_lifetime', hbond_lifetime, args: [root], env: fortran_env, timeout: 180)
 
+  analyses = executable(
+    'test_fortran_analyses',
+    files('test/test_analyses.f90'),
+    dependencies: dseams_fortran_dep,
+    link_language: 'fortran',
+  )
+  test('fortran_analyses', analyses, args: [root], env: fortran_env, timeout: 180)
+
   voronoi = executable(
     'test_fortran_voronoi',
     files('test/test_voronoi.f90'),
@@ -140,6 +150,14 @@ if not meson.is_subproject()
     link_language: 'fortran',
   )
   test('fortran_voronoi', voronoi, args: [root], env: fortran_env, timeout: 180)
+
+  soap = executable(
+    'test_fortran_soap',
+    files('test/test_soap.f90'),
+    dependencies: dseams_fortran_dep,
+    link_language: 'fortran',
+  )
+  test('fortran_soap', soap, env: fortran_env, timeout: 180)
 
   voronoi_demo = executable(
     'fortran_voronoi_demo',
@@ -150,7 +168,16 @@ if not meson.is_subproject()
   test('fortran_voronoi_demo', voronoi_demo,
     args: [root / 'input/traj/voronoi-one.lammpstrj'], env: fortran_env, timeout: 180)
 
-
+  # Each of these builds its own frame and stops when an answer is not the known one.
+  foreach name : ['diffusion', 'pore', 'collective']
+    demo = executable(
+      'fortran_' + name + '_demo',
+      files('example' / name + '.f90'),
+      dependencies: dseams_fortran_dep,
+      link_language: 'fortran',
+    )
+    test('fortran_' + name + '_demo', demo, env: fortran_env, timeout: 180)
+  endforeach
 
   hbond_demo = executable(
     'fortran_hbond_lifetime_demo',
@@ -160,8 +187,6 @@ if not meson.is_subproject()
   )
   test('fortran_hbond_lifetime_demo', hbond_demo,
     args: [root / 'input/traj/water-dimer.lammpstrj'], env: fortran_env, timeout: 180)
-
-
 
   readers = executable(
     'test_fortran_readers',
@@ -273,6 +298,7 @@ if not meson.is_subproject()
       'seams_support.mod',
       'seams.mod',
       'seams@seams_methods.smod',
+      'seams@seams_analyses.smod',
     ],
     command: fc.cmd_array() + ['-fPIC', '-J@OUTDIR@', '-c', '@INPUT@', '-o', '@OUTPUT0@'],
   )
@@ -308,6 +334,22 @@ if not meson.is_subproject()
     env: fortran_env,
     timeout: 180,
   )
+
+  # The header of the linked engine: pkg-config names it, and it lies beside the
+  # libraries of an install or above those of a build tree.
+  headers = []
+  if seams_pc.found()
+    headers += seams_pc.get_variable(pkgconfig: 'includedir', default_value: '') / 'seams.h'
+  endif
+  foreach dir : get_option('seams_libdir')
+    headers += [dir / '../include/seams.h', dir / '../../include/seams.h']
+  endforeach
+  foreach header : headers
+    if fs.is_file(header)
+      test('fortran_interfaces', doc_python, args: [files('test/check_interfaces.py'), header])
+      break
+    endif
+  endforeach
 
   seams_lang_dep = dependency('seams-lang', version: '>=' + meson.project_version(), required: false)
   if seams_lang_dep.found()

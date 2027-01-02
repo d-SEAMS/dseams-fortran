@@ -17,16 +17,18 @@ fpm run --example minimal -- input/traj/genice_sI.lammpstrj
 (cd examples/downstream && fpm run)
 #+end_src
 
-=fpm test= runs =check_dseams=, =capi=, =high=, =lang_tasks=, =readers=,
-=feature_query=, =thread_safety= and =no_lock_symlink=. The first four
-print =dseams fortran ok=, =fortran ok=, =fortran high ok= and the
-=lang_tasks= census. =readers= prints =has_chemfiles= and
-=has_readcon= as =T= or =F=, then either =read con=, =read pdb= and
-=read gro= with an atom count or =skip= for that file, and
-=fortran readers ok=. =feature_query= is a second, standalone consumer
-of =has_chemfiles=, =has_readcon= and =probe_directory= that reads no
-trajectory; it exists to fail a build against a =seams.mod= from
-before those three were public, and prints =fortran feature query ok=.
+=fpm test= runs =check_dseams=, =capi=, =high=, =hbond_lifetime=,
+=voronoi=, =soap=, =lang_tasks=, =readers=, =feature_query=,
+=thread_safety= and =no_lock_symlink=. =check_dseams=, =capi=, =high=
+and =soap= print =dseams fortran ok=, =fortran ok=, =fortran high ok=
+and =fortran soap ok=, and =lang_tasks= prints its census. =readers=
+prints =has_chemfiles= and =has_readcon= as =T= or =F=, then either
+=read con=, =read pdb= and =read gro= with an atom count or =skip= for
+that file, and =fortran readers ok=. =feature_query= is a second,
+standalone consumer of =has_chemfiles=, =has_readcon= and
+=probe_directory= that reads no trajectory; it exists to fail a build
+against a =seams.mod= from before those three were public, and prints
+=fortran feature query ok=.
 =thread_safety= starts sixteen POSIX threads at a barrier with no
 warm-up, calls =has_chemfiles= and =has_readcon= in alternating orders
 across threads, and prints =fortran thread safety ok= once every
@@ -63,7 +65,7 @@ specified by =PKG_CONFIG_PATH=.
 
 The suite also runs =fortran_capi=, =fortran_check=,
 =fortran_hbond_lifetime=, =fortran_hbond_lifetime_demo=,
-=fortran_voronoi=, =fortran_voronoi_demo=,
+=fortran_voronoi=, =fortran_voronoi_demo=, =fortran_soap=,
 =fortran_readers=, =fortran_readers_tmpdir=,
 =fortran_readers_tmpdir_absent=, =fortran_readers_cwd=,
 =fortran_feature_query=, =fortran_thread_safety=,

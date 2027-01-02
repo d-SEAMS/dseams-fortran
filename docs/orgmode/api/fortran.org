@@ -60,6 +60,31 @@ and a maximum size of 6. =frame%read= is 1-based. A negative
 =type_filter= keeps every atom. The =typ= argument of an analysis
 selects one species in the frame; 0 means every species.
 
+* Analyses
+
+A frame has a procedure for every analysis of the C API. Its result is an
+allocatable argument or a derived type with allocatable components. Atoms count
+from one. An optional =centres= or =partners= selects atoms, and a list
+without an atom is an error, except for =centres=, which then give no value.
+
+| Question | Procedures |
+|----------+------------|
+| Read a frame back or move it | =positions=, =types=, =ids=, =molecules=, =cell=, =set_positions= |
+| Order of a shell | =tetrahedral_order=, =local_structure_index=, =ql=, =soap= |
+| Cells | =voronoi=, =voronoi_radical= |
+| Bonds and rings | =hydrogen_bonds=, =ring_coverage=, =rings%winding=, =neighbours%chordless= |
+| Densities and pores | =density_profile=, =pore=, =pore_profiles=, =host_guest= |
+| Molecules | =molecule_centres=, =molecule_dipoles=, =water_vectors= |
+
+Three handles take one frame at a time: =new_displacement=,
+=new_reorientation= and =new_hbond_lifetime=. Each has =push=, =curve= and
+=fit=. =new_collective= makes the workspace for smooth collective variables.
+=unwrap_positions=, =unwrap_centres= and =orientation_order= work on arrays.
+The tutorials show
+@@rst::doc:`diffusion <../user-guide/tutorials/diffusion>`@@,
+@@rst::doc:`pores <../user-guide/tutorials/pores>`@@ and
+@@rst::doc:`collective variables <../user-guide/tutorials/collective-variables>`@@.
+
 * Populations from =CHILL+=
 
 =counts= has nine elements. Element =i= is label =i - 1=.
@@ -80,6 +105,50 @@ Cage codes are =SEAMS_CAGE_WATER= (0), =SEAMS_CAGE_HEX= (1),
 =SEAMS_CAGE_CUBIC= (2) and =SEAMS_CAGE_BOTH= (3).
 =frame%cages= then =counts= returns hexagonal, double-diamond, water,
 both, in that order.
+
+* Power spectra from =SOAP=
+
+=frame%soap(values, jacobian, n_max, l_max, cutoff, sigma, stat, errmsg, route)=
+computes the Smooth Overlap of Atomic Positions (SOAP) power spectrum of every atom and allocates =values=.
+Only =values= is required; every other argument is optional.
+By default, =n_max= is 4 (at least 1), =l_max= is 4 (at least 0),
+=cutoff= is 3.5 angstroms and =sigma= is 0.5 angstroms. The spectra
+use every atom of the frame; there is no type filter.
+
+#+begin_src fortran
+real(seams_real), allocatable :: values(:, :)
+call frame%soap(values, n_max=6, l_max=4, cutoff=4.5_seams_real, &
+  sigma=0.4_seams_real)
+#+end_src
+
+In that spectrum array, =values(:, i)= stores the entries of atom =i=, and =size(values, 1)= is
+the number of entries of one atom. With the built-in backend, the
+example above gives 105 (21 pairs of 6 radial functions and 5 degrees).
+
+=libseams= selects one of two backends when it is built. The built-in
+backend uses =n_max= radial functions for all atom types together, giving
+=n_max * (n_max + 1) / 2 * (l_max + 1)= entries per atom (50 with the
+defaults), and requires a periodic cell. The rgdesc backend assigns =n_max=
+radial functions to each of the =T= species in the frame. Each site
+then receives =n_max * T * (n_max * T + 1) / 2 * (l_max + 1)=
+coefficients. Both
+backends order entries as =(k, k', l)= with ~k <= k'~ and =l= fastest.
+The two backends use different radial bases, so their spectra differ; the
+radial functions of both are in the
+[[https://docs.dseams.info/reference/api.html][d-SEAMS reference]].
+
+=route= selects how the built-in backend takes the harmonics.
+=SEAMS_SOAP_COMPONENT= is the faster route. =SEAMS_SOAP_ANGLE= sums
+over the spherical harmonics of the library. The two agree to rounding. The default
+=SEAMS_SOAP_PROCESS= takes the route that the environment variable
+=SEAMS_SOAP= names, or the faster one. The rgdesc backend has a route of
+its own and returns =SEAMS_ERR_ARG= for the other two.
+
+When =jacobian= is present, the call also allocates
+=jacobian(3, natoms, size(values, 1), natoms)=. =jacobian(k, j, p, i)=
+is the derivative of =values(p, i)= by coordinate =k= of atom =j=, per
+A. Only a =libseams= with the rgdesc backend has the derivatives;
+any other returns =SEAMS_ERR_ARG= and leaves both arrays unallocated.
 
 * Ownership
 
@@ -174,6 +243,6 @@ counts atoms above 0.36. The cell has no hydrogens, so =hbonds= is 0.
 =example/minimal.f90= (=fpm run --example minimal --
 input/traj/genice_sI.lammpstrj=) reads the 46-atom sI cell. The
 program checks at least 150 neighbour pairs, clathrate
-=counts(5) == 46=, 48 five-rings, 54 six-rings, and a q6 mean above
+~counts(5) == 46~, 48 five-rings, 54 six-rings, and a q6 mean above
 0.5. It prints =fortran example ok=. =frame%signature("512", ...)=
 on that cell returns 2 cages and 40 atoms.

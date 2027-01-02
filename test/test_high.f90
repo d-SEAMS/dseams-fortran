@@ -7,7 +7,7 @@ program test_high
   integer, parameter :: n = nrep * nrep * nrep * 8
   real(seams_real) :: xyz(3, n), a, length, fraction, cn
   real(seams_real) :: box(9)
-  real(seams_real), allocatable :: q4(:), q6(:)
+  real(seams_real), allocatable :: q4(:), q6(:), spectra(:, :)
   integer(seams_int), allocatable :: labels(:), counts(:), hist(:), atoms(:)
   integer(seams_int) :: i, cubic, stat
   integer(seams_int) :: n_hex, n_cubic, n_water, n_both, n_bonds
@@ -84,6 +84,11 @@ program test_high
   call frame%q4q6(q4, q6, stat=stat, errmsg=err)
   if (stat /= SEAMS_OK) stop 11
   if (sum(q6) / n <= 0.3_seams_real) stop 12
+  call frame%soap(spectra, n_max=2_seams_int, l_max=1_seams_int, cutoff=3.0_seams_real, &
+    stat=stat, errmsg=err)
+  if (stat /= SEAMS_OK) stop 80
+  if (any(shape(spectra) /= [6, n])) stop 81
+  if (any(abs(spectra - spread(spectra(:, 1), 2, n)) > 1.0e-9_seams_real)) stop 82
   nb = frame%neighbours(stat=stat, errmsg=err)
   if (stat /= SEAMS_OK) stop 13
   call nb%columns(columns, stat=stat, errmsg=err)
@@ -190,6 +195,7 @@ program test_high
   call frame%close()
   if (allocated(q4)) deallocate(q4)
   if (allocated(q6)) deallocate(q6)
+  if (allocated(spectra)) deallocate(spectra)
   if (allocated(labels)) deallocate(labels)
   if (allocated(counts)) deallocate(counts)
   if (allocated(hist)) deallocate(hist)

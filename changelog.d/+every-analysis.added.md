@@ -1,0 +1,2 @@
+The module `seams` covers every analysis of the C API that works on a frame or a trajectory.
+New are the mean-squared displacement, reorientation and unwrapped paths, the centres, dipoles and water directions of molecules, the tetrahedral order and the local structure index, the axis and profiles of a pore, the contacts of guests with a framework, densities along a line, the coverage and winding of rings, chordless cycles, single hydrogen bonds, radical cells, and collective variables with states and gradients.

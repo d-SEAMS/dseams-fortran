@@ -18,8 +18,8 @@ it does not vendor a trajectory reader.
 | Path | Contents |
 |------+----------|
 | =fpm.toml= | Package manifest. Its =version= line is the release version |
-| =src/= | =seams=, =seams_c=, =seams_kinds=, =seams_methods= |
-| =test/= | =check_dseams=, =capi=, =high=, =lang_tasks=, =readers= |
+| =src/= | =seams=, =seams_c=, =seams_kinds=, =seams_methods=, =seams_analyses= |
+| =test/= | =check_dseams=, =capi=, =high=, =analyses=, =interfaces=, =lang_tasks=, =readers= |
 | =changelog.d/= | Towncrier fragments for the next release |
 | =cog.toml= | Cocogitto: the version commit and the =v= tag |
 | =ci/version/= | cogapp copies of the version, listed in =files.txt= |
