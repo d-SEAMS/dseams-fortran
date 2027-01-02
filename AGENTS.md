@@ -27,10 +27,11 @@ language-front ABI (`libseams_lang`) live in
 | `src/seams_kinds.f90` | `seams_real`, `seams_int`, checked against the C kinds |
 | `src/seams_c.f90` | `seams_c`, the `bind(C)` image of `seams.h` |
 | `src/seams_support.f90` | Reference-counted handle box; not public API |
-| `src/seams.f90`, `src/seams_methods.f90` | `seams`, the derived-type API, and its submodule |
+| `src/seams.f90` | `seams`, the derived-type API: types, constants and the interface of every procedure |
+| `src/seams_methods.f90`, `src/seams_analyses.f90` | The two submodules with the procedure bodies. The second has molecules, paths, pores, local order, cells and collective variables |
 | `seams.f90` | Includes every `src/` file in order, for a one-file build. fpm and meson must not compile it with `src/` |
-| `test/` | `check_dseams.f90`, `test_capi.f90`, `test_high.f90`, `test_hbond_lifetime.f90`, `test_voronoi.f90`, `test_soap.f90`, `lang_tasks.f90`, `test_readers.f90`, `test_feature_query.f90`, `test_thread_safety.f90`, `test_no_lock_symlink.f90` |
-| `example/` | `cubic.f90` and `minimal.f90`, run as fpm examples and meson tests |
+| `test/` | `check_dseams.f90`, `test_capi.f90`, `test_high.f90`, `test_analyses.f90` (every analysis against its definition), `check_interfaces.py` (every interface against `seams.h`), `test_hbond_lifetime.f90`, `test_voronoi.f90`, `test_soap.f90`, `lang_tasks.f90`, `test_readers.f90`, `test_feature_query.f90`, `test_thread_safety.f90`, `test_no_lock_symlink.f90` |
+| `example/` | Programs that the manual shows, run as fpm examples and meson tests |
 | `examples/downstream/` | A separate fpm project with a path dependency on this one |
 | `input/` | Trajectories the tests read, copied from seams-core |
 | `meson.build`, `meson.options` | Standalone meson project, exported as `dependency('dseams-fortran')` for subprojects |
@@ -130,7 +131,9 @@ says so.
 2. Add the `bind(C)` interfaces to `src/seams_c.f90`, matching the header's
    argument order, `value` attributes and kinds.
 3. Wrap them in `seams` (`src/seams.f90` for the interface,
-   `src/seams_methods.f90` for the body), with `stat` and `errmsg`.
+   `src/seams_methods.f90` or `src/seams_analyses.f90` for the body), with
+   `stat` and `errmsg`. `test/check_interfaces.py` compares the interfaces with
+   the header.
 4. Call the new symbols from `test/test_capi.f90` and `test/test_high.f90`.
    FORD publishes them from the source comments.
    `docs/check_api_coverage.py` fails the docs build when a public

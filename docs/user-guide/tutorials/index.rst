@@ -17,6 +17,9 @@ the matching `seams-core release <https://github.com/d-SEAMS/seams-core/releases
    hydrogen-bonds
    radial-structure
    voronoi
+   diffusion
+   pores
+   collective-variables
    interface
    brine
    nucleation
