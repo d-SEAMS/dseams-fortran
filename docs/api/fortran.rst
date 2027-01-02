@@ -86,7 +86,8 @@ without an atom is an error, except for ``centres``, which then give no value.
    * - Cells
      - ``voronoi``, ``voronoi_radical``
    * - Bonds and rings
-     - ``hydrogen_bonds``, ``ring_coverage``, ``rings%winding``, ``neighbours%chordless``
+     - ``hydrogen_bonds``, ``ring_coverage``, ``rings%winding``, ``neighbours%chordless``,
+       ``quenched_census``
    * - Densities and pores
      - ``density_profile``, ``pore``, ``pore_profiles``, ``host_guest``
    * - Molecules
