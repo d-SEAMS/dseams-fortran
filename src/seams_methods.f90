@@ -11,67 +11,34 @@ submodule (seams) seams_methods
     seams_neighbours_build, seams_neighbours_knn, seams_neighbours_count, seams_neighbours_copy, &
     seams_rings_find, seams_rings_count, seams_rings_histogram, seams_rings_fraction, &
     seams_rings_labels, seams_rings_vertices, c_seams_cages => seams_cages, seams_cages_counts, seams_cages_labels, &
-    seams_signature_cages, seams_rdf, seams_running_cn, seams_coordination, seams_hbonds, &
+    seams_signature_cages, seams_signature_cages_edge, seams_rdf, seams_running_cn, seams_coordination, seams_hbonds, &
     seams_density_axis, seams_fingerprint, seams_fingerprint_key, seams_fingerprint_atom, &
     seams_fingerprint_rings, seams_contact_pairs, seams_domains, seams_prisms, seams_monolayer, &
     seams_site_table, seams_system_symmetry, seams_brine_analyse, seams_brine_fronts, &
     seams_brine_rejection, seams_brine_profile, seams_brine_pockets, seams_path_nframes, &
     seams_directed_hbond, seams_directed_hbonds, seams_system_ids, &
-    seams_hbond_tcf_create, seams_hbond_tcf_push, seams_hbond_tcf_curve, seams_hbond_tcf_fit, &
-    seams_voronoi_view, seams_voronoi_find, seams_voronoi_get_view, seams_voronoi_destroy
+    seams_hbond_tcf_create, seams_hbond_tcf_push, seams_hbond_tcf_curve, seams_hbond_tcf_fit
   use seams_support, only: handle_acquire, handle_release, handle_share, handle_get, &
     c_to_f, f_to_c, check_status, copy_key, kind_system, kind_neighbours, kind_rings, &
-    kind_cages, kind_topo, kind_brine, kind_hbond_tcf
+    kind_cages, kind_topo, kind_brine, kind_hbond_tcf, opt_real, opt_int, opt_flag, open_raw, &
+    pack_optional, shape_ok
   implicit none
 
-  ! has_chemfiles and has_readcon used to cache their answer in a
-  ! logical/logical pair ("known"/"value"), set by whichever caller ran
-  ! the probe first. Two threads racing that first call could
-  ! interleave the writes to "known" and "value" with no ordering
-  ! guarantee between them, so a second caller could read a "known"
-  ! that is true and a "value" that is still its unset default.
+  ! The answers of has_chemfiles and has_readcon, which probe_readers sets once.
   !
-  ! Computing the answer fresh on every call, with no shared state at
-  ! all, does not fix this on its own: has_chemfiles and has_readcon
-  ! both end by calling frame%read, which this package does not control
-  ! and does not know to be safe to call from more than one thread at
-  ! once. Sixteen threads probing at the same time, with no caching,
-  ! reproduced exactly that: one caller's probe reported false while
-  ! every other caller, running at the same moment, reported true.
+  ! Both queries end in frame%read of the loaded library, which need not be safe to
+  ! call from two threads at once. One guard in src/dseams_once.c covers both: one
+  ! thread runs the two probes, one after the other, and every other caller waits
+  ! for it and then reads these variables.
   !
-  ! Both queries share one C-owned static atomic_int once-guard
-  ! (dseams_once_enter/dseams_once_done/dseams_once_state, in
-  ! src/dseams_once.c) and one shared initialization (probe_readers).
-  ! That guarantees at most one thread ever runs the probes, and runs
-  ! the chemfiles and readcon frame%read probes sequentially rather than
-  ! concurrently. Every other caller blocks until that single run
-  ! finishes, then reads chem_cached or con_cached.
-  !
-  ! An earlier version of this fix used pthread_once instead. That only
-  ! works where a zero-initialised pthread_once_t equals
-  ! PTHREAD_ONCE_INIT: true on the glibc this project's CI links
-  ! against, not guaranteed by POSIX, and false on macOS on purpose
-  ! (Darwin's PTHREAD_ONCE_INIT is a non-zero signature word, so a
-  ! never-set-up instance is invalid rather than silently working). A
-  ! later revision of that fix serialised the probe behind an exclusive
-  ! flock(2) on a file from creat(2) instead, to dodge the
-  ! PTHREAD_ONCE_INIT problem; creat(2) follows a symlink and truncates
-  ! its target (O_TRUNC), and the chosen path, a fixed name in TMPDIR
-  ! or the working directory, is predictable and never unlinked. In a
-  ! shared, world-writable /tmp, another user can plant a symlink at
-  ! that name ahead of time and have the next run of this process
-  ! truncate whatever the symlink points at; see
+  ! The guard is a C11 compare-and-swap on a static atomic_int that stays inside the
+  ! C file, so that Fortran never sees an atomic_int as a plain integer(c_int).
+  ! pthread_once needs an initial value that is not zero on macOS. A lock file in a
+  ! shared directory could be a link to a file of the user, see
   ! test/test_no_lock_symlink.f90.
   !
-  ! Neither of those OS-level primitives was ever load-bearing: the
-  ! cached answers (chem_cached/con_cached below) are plain Fortran
-  ! module variables, private to this process's address space, and the
-  ! probe creates a private 0700 subdirectory via mkdir and writes each
-  ! trial file inside it through a single O_CREAT|O_EXCL|O_NOFOLLOW
-  ! descriptor (dseams_probe_write), with no create-close-reopen TOCTOU
-  ! window. The once-state lives inside src/dseams_once.c as a static
-  ! atomic_int so Fortran never aliases an atomic_int with a plain
-  ! integer(c_int).
+  ! Each probe makes a directory of its own with mode 0700 and writes its trial file
+  ! there, through one descriptor with O_CREAT, O_EXCL and O_NOFOLLOW.
   logical, save :: chem_cached = .false.
   logical, save :: con_cached = .false.
 
@@ -113,90 +80,6 @@ submodule (seams) seams_methods
     end subroutine dseams_probe_rmdir
   end interface
 contains
-
-  function opt_real(value, fallback) result(out)
-    real(seams_real), intent(in), optional :: value
-    real(seams_real), intent(in) :: fallback
-    real(seams_real) :: out
-    if (present(value)) then
-      out = value
-    else
-      out = fallback
-    end if
-  end function opt_real
-
-  function opt_int(value, fallback) result(out)
-    integer(seams_int), intent(in), optional :: value
-    integer(seams_int), intent(in) :: fallback
-    integer(c_int) :: out
-    if (present(value)) then
-      out = int(value, c_int)
-    else
-      out = int(fallback, c_int)
-    end if
-  end function opt_int
-
-  function opt_flag(value, fallback) result(out)
-    logical, intent(in), optional :: value
-    logical, intent(in) :: fallback
-    integer(c_int) :: out
-    logical :: chosen
-    if (present(value)) then
-      chosen = value
-    else
-      chosen = fallback
-    end if
-    if (chosen) then
-      out = 1_c_int
-    else
-      out = 0_c_int
-    end if
-  end function opt_flag
-
-  function open_raw(box, stat, errmsg, what) result(raw)
-    type(handle_box), pointer, intent(in) :: box
-    integer(seams_int), intent(out), optional :: stat
-    character(len=:), allocatable, intent(out), optional :: errmsg
-    character(len=*), intent(in) :: what
-    type(c_ptr) :: raw
-    raw = handle_get(box)
-    if (.not. c_associated(raw)) then
-      call check_status(int(SEAMS_ERR_NULL, c_int), c_null_ptr, stat, errmsg, trim(what)//" is closed")
-    end if
-  end function open_raw
-
-  function pack_optional(n, values, buf, ptr, stat, errmsg, what) result(ok)
-    integer, intent(in) :: n
-    integer(seams_int), intent(in), optional :: values(:)
-    integer(c_int), allocatable, target, intent(out) :: buf(:)
-    type(c_ptr), intent(out) :: ptr
-    integer(seams_int), intent(out), optional :: stat
-    character(len=:), allocatable, intent(out), optional :: errmsg
-    character(len=*), intent(in) :: what
-    logical :: ok
-    ok = .true.
-    ptr = c_null_ptr
-    if (.not. present(values)) return
-    if (size(values) /= n) then
-      ok = .false.
-      call check_status(int(SEAMS_ERR_ARG, c_int), c_null_ptr, stat, errmsg, trim(what)//" length is not the atom count")
-      return
-    end if
-    allocate(buf(n))
-    buf = int(values, c_int)
-    ptr = c_loc(buf)
-  end function pack_optional
-
-  function shape_ok(xyz, stat, errmsg) result(ok)
-    real(seams_real), intent(in) :: xyz(:, :)
-    integer(seams_int), intent(out), optional :: stat
-    character(len=:), allocatable, intent(out), optional :: errmsg
-    logical :: ok
-    ok = size(xyz, 1) == 3
-    if (.not. ok) then
-      call check_status(int(SEAMS_ERR_ARG, c_int), c_null_ptr, stat, errmsg, "xyz must have shape (3, n)")
-    end if
-  end function shape_ok
 
   subroutine take_key(raw, index, key, stat, errmsg)
     type(c_ptr), intent(in) :: raw
@@ -602,6 +485,7 @@ contains
   module procedure frame_signature
     type(c_ptr) :: raw
     character(kind=c_char), allocatable, target :: text(:)
+    character(len=32) :: low, high
     integer(c_size_t) :: cages_n, atoms_n
     integer(c_int) :: code
     n_cages = 0_seams_int
@@ -609,8 +493,16 @@ contains
     raw = open_raw(self%box, stat, errmsg, "frame")
     if (.not. c_associated(raw)) return
     text = f_to_c(spec)
-    code = seams_signature_cages(raw, opt_real(cutoff, 3.5_seams_real), opt_int(typ, 0_seams_int), &
-      opt_int(graph, SEAMS_GRAPH_CUTOFF), text, cages_n, atoms_n)
+    if (present(edges)) then
+      write(low, "(es24.16e3)") edges(1)
+      write(high, "(es24.16e3)") edges(2)
+      code = seams_signature_cages_edge(raw, opt_real(cutoff, 3.5_seams_real), opt_int(typ, 0_seams_int), &
+        opt_int(graph, SEAMS_GRAPH_CUTOFF), text, f_to_c(trim(adjustl(low))//","//adjustl(high)), &
+        cages_n, atoms_n)
+    else
+      code = seams_signature_cages(raw, opt_real(cutoff, 3.5_seams_real), opt_int(typ, 0_seams_int), &
+        opt_int(graph, SEAMS_GRAPH_CUTOFF), text, cages_n, atoms_n)
+    end if
     if (code /= SEAMS_OK) then
       call check_status(code, raw, stat, errmsg)
       return
@@ -882,71 +774,6 @@ contains
     end if
     call check_status(code, raw, stat, errmsg)
   end procedure hbond_lifetime_fit
-
-  module procedure frame_voronoi
-    type(c_ptr) :: raw, result
-    type(seams_voronoi_view) :: view
-    integer(c_int) :: code
-    integer :: ns, nf, nv, alloc_status
-    real(c_double), pointer :: volumes(:), surfaces(:), areas(:), vertices(:,:)
-    integer(c_size_t), pointer :: site_offsets(:), face_offsets(:)
-    integer(c_int), pointer :: neighbours(:), shifts(:,:)
-
-    raw = open_raw(self%box, stat, errmsg, "frame")
-    if (.not. c_associated(raw)) return
-    code = seams_voronoi_find(raw, opt_real(seed_radius, 0.0_seams_real), result)
-    if (code /= SEAMS_OK) then
-      call check_status(code, raw, stat, errmsg)
-      return
-    end if
-    code = seams_voronoi_get_view(result, view)
-    if (code /= SEAMS_OK) then
-      call check_status(code, result, stat, errmsg)
-      call seams_voronoi_destroy(result)
-      return
-    end if
-    if (min(view%n_sites, view%n_faces, view%n_vertices) < 0_c_size_t .or. &
-        max(view%n_sites, view%n_faces, view%n_vertices) >= int(huge(0), c_size_t)) then
-      call seams_voronoi_destroy(result)
-      call check_status(SEAMS_ERR_RANGE, raw, stat, errmsg, "Voronoi geometry exceeds Fortran array bounds")
-      return
-    end if
-    ns = int(view%n_sites)
-    nf = int(view%n_faces)
-    nv = int(view%n_vertices)
-    allocate(cells%volumes(ns), cells%surface_areas(ns), cells%site_offsets(ns+1), &
-      cells%face_areas(nf), cells%neighbours(nf), cells%shifts(3,nf), &
-      cells%face_offsets(nf+1), cells%vertex_offsets(3,nv), stat=alloc_status)
-    if (alloc_status /= 0) then
-      call seams_voronoi_destroy(result)
-      call check_status(SEAMS_ERR_NOMEM, raw, stat, errmsg, "could not allocate Voronoi geometry")
-      return
-    end if
-    call c_f_pointer(view%site_offsets, site_offsets, [ns+1])
-    call c_f_pointer(view%face_offsets, face_offsets, [nf+1])
-    cells%site_offsets = site_offsets
-    cells%face_offsets = face_offsets
-    if (ns > 0) then
-      call c_f_pointer(view%volumes, volumes, [ns])
-      call c_f_pointer(view%surface_areas, surfaces, [ns])
-      cells%volumes = volumes
-      cells%surface_areas = surfaces
-    end if
-    if (nf > 0) then
-      call c_f_pointer(view%face_areas, areas, [nf])
-      call c_f_pointer(view%neighbours, neighbours, [nf])
-      call c_f_pointer(view%shifts, shifts, [3,nf])
-      cells%face_areas = areas
-      cells%neighbours = neighbours + 1
-      cells%shifts = shifts
-    end if
-    if (nv > 0) then
-      call c_f_pointer(view%vertex_offsets, vertices, [3,nv])
-      cells%vertex_offsets = vertices
-    end if
-    call seams_voronoi_destroy(result)
-    call check_status(SEAMS_OK, raw, stat, errmsg)
-  end procedure frame_voronoi
 
   module procedure frame_density
     type(c_ptr) :: raw
